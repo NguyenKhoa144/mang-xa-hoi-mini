@@ -83,6 +83,10 @@ Các lệnh và cấu hình giống hệt nhau trên macOS; cần chạy lại T
 - `cypher-shell ... | tee | grep -q` với `pipefail` báo sai (grep thoát sớm → tee nhận SIGPIPE) → chụp output vào biến rồi mới grep.
 - Mongo bắt keyFile quyền 400 và thuộc user mongodb; file mount từ Mac khó chỉnh quyền → container chép keyFile vào `/tmp`, đặt quyền rồi mới chạy mongod.
 
+- Chạy trên Mac của Khoa: `init.sh` dừng ở "node1-cfg không phản hồi". Nguyên nhân: macOS dùng bash 3.2, với `set -u` mảng rỗng
+  `"${auth[@]}"` bị báo "unbound variable" (lỗi bị giấu vì lệnh ping đẩy stderr vào /dev/null). Sửa trong `scripts/cluster/lib.sh` bằng
+  `${auth[@]+"${auth[@]}"}`; chạy lại toàn bộ up/init/test/failover bằng bash 3.2.57 → đều ĐẠT (2 log GD5 mới nhất).
+
 **Việc còn lại**
 - Ráp 3 máy thật (chế độ B), chạy `scripts/cluster/test.sh` và `failover.sh --manual`, lưu log.
 - Đối chiếu PDF v3: cổng, tên DB, số hiệu T4..T14; thống nhất định dạng CSV bạn bè với TV3.

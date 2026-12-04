@@ -16,7 +16,8 @@ lx() {
   local n=$1 role=$2 p=$3; shift 3
   local auth=()
   if [ "$1" = "--auth" ]; then auth=(-u "$MONGO_ADMIN_USER" -p "$MONGO_ADMIN_PASSWORD" --authenticationDatabase admin); shift; fi
-  docker exec -i "node$n-$role" mongosh --quiet --port "$p" "${auth[@]}" --eval "$1"
+  # ${auth[@]+...}: bash 3.2 của macOS báo "unbound variable" với mảng rỗng khi bật set -u
+  docker exec -i "node$n-$role" mongosh --quiet --port "$p" ${auth[@]+"${auth[@]}"} --eval "$1"
 }
 
 # mongosh "máy khách": container tạm, phân giải node1..3 giống các node -> chạy được từ máy bất kỳ
