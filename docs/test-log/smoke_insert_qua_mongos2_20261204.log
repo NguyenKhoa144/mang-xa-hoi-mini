@@ -1,0 +1,14 @@
+# Smoke test: ghi 200 bài (authorId 1..20) qua mongos thứ 2 (n2-mongos), w:majority, rồi xoá
+inserted: 200
+[
+  {
+    shard: 'rsB',
+    count: 60
+  },
+  {
+    shard: 'rsA',
+    count: 140
+  }
+]
+find {authorId:7} -> stage: SINGLE_SHARD  shards: ["rsA"]
+sau khi xoá, còn: 0
