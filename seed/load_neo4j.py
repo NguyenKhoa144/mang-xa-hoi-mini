@@ -22,8 +22,8 @@ import csv
 import os
 import sys
 import time
+from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import Iterable, Iterator
 
 from neo4j import GraphDatabase
 

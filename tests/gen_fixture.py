@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Sinh dữ liệu NHỎ chỉ để kiểm thử load_neo4j.py (không thay bộ sinh dữ liệu của TV3).
 Ghi users vào MongoDB (w:majority) và friendships ra CSV. Có cố ý chèn cặp trùng, đảo chiều, tự kết bạn."""
-import csv, os, random, sys
+import csv
+import os
+import random
+import sys
+
 from pymongo import MongoClient, UpdateOne
 
 n_users, n_pairs, out = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]

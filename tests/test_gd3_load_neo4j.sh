@@ -3,7 +3,9 @@
 # Yêu cầu: cụm dev + neo4j đang chạy; pip install -r requirements.txt
 # Dữ liệu kiểm thử ghi vào DB riêng socialdb_test (không đụng socialdb) và xoá Neo4j trước khi chạy.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
+# file .env do người dùng tạo, shellcheck không đọc trước được
+# shellcheck disable=SC1090,SC1091
 set -a; [ -f .env ] && . ./.env; set +a
 export MONGO_DB=socialdb_test
 N_USERS="${N_USERS:-5000}"; N_PAIRS="${N_PAIRS:-25000}"

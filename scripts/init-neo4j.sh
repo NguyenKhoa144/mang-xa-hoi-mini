@@ -3,9 +3,11 @@
 #   bash scripts/init-neo4j.sh            # schema + đồ thị mẫu + log
 #   KEEP_SAMPLE=1 bash scripts/init-neo4j.sh   # giữ lại 6 node mẫu (mặc định xoá sau khi kiểm tra)
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 MODE="${MODE:-dev}"
 ENV_FILE="${ENV_FILE:-.env}"
+# file .env do người dùng tạo, shellcheck không đọc trước được
+# shellcheck disable=SC1090,SC1091
 [ -f "$ENV_FILE" ] && { set -a; . "$ENV_FILE"; set +a; }
 COMPOSE="docker compose -f docker/compose.${MODE}.yml --env-file $ENV_FILE"
 CS() { $COMPOSE exec -T neo4j cypher-shell -u "${NEO4J_USER:-neo4j}" -p "${NEO4J_PASSWORD:-doi_mat_khau_nay}" "$@"; }

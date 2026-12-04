@@ -31,7 +31,8 @@ done
 
 init_rs() { # init_rs <rsName> <ROLE> <role> <internal port> <configsvr>
   local rs=$1 ROLE=$2 r=$3 p=$4 cfg=$5
-  local members="[{_id:0,host:'node1:$(port 1 $ROLE)',priority:2},{_id:1,host:'node2:$(port 2 $ROLE)',priority:1},{_id:2,host:'node3:$(port 3 $ROLE)',priority:1}]"
+  local members
+  members="[{_id:0,host:'node1:$(port 1 $ROLE)',priority:2},{_id:1,host:'node2:$(port 2 $ROLE)',priority:1},{_id:2,host:'node3:$(port 3 $ROLE)',priority:1}]"
   echo ">> 2. Replica set $rs: $members"
   # Đã có user thì lệnh không xác thực sẽ bị từ chối -> thử cả hai cách
   if lx 1 "$r" "$p" 'rs.status().ok' 2>/dev/null | grep -q 1 || lx 1 "$r" "$p" --auth 'rs.status().ok' 2>/dev/null | grep -q 1; then
