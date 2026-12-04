@@ -1,0 +1,3 @@
+# Thư viện dùng chung (Python >= 3.11). TV2 bổ sung FastAPI ở app/.
+pymongo>=4.8
+neo4j>=5.26

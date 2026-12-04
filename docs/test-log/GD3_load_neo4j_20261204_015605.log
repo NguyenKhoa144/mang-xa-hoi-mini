@@ -1,0 +1,24 @@
+# GĐ3 — load_neo4j.py | 2026-12-04 01:56:05 +0000 | 5000 user, 25000 cặp
+Đã làm rỗng Neo4j (dữ liệu kiểm thử)
+fixture: 5000 users -> MongoDB, 25052 dòng friendships -> /tmp/tmp.IHZsB0smpK/friendships.csv (25000 cặp hợp lệ)
+
+## Lần nạp 1
+>> Nạp User từ MongoDB socialdb_test.users (lô 5000)
+   User: xong 5,000 dòng trong 0.5s
+>> Nạp FRIEND từ /tmp/tmp.IHZsB0smpK/friendships.csv
+   FRIEND: xong 25,000 dòng trong 1.5s
+   đọc 25,052 dòng, bỏ 2 tự kết bạn, 50 cặp trùng -> 25,000 cặp
+== Neo4j hiện có 5,000 User, 25,000 FRIEND. Tổng thời gian 2.1s
+
+## Lần nạp 2 (chạy lại)
+>> Nạp User từ MongoDB socialdb_test.users (lô 5000)
+   User: xong 5,000 dòng trong 0.1s
+>> Nạp FRIEND từ /tmp/tmp.IHZsB0smpK/friendships.csv
+   FRIEND: xong 25,000 dòng trong 0.5s
+   đọc 25,052 dòng, bỏ 2 tự kết bạn, 50 cặp trùng -> 25,000 cặp
+== Neo4j hiện có 5,000 User, 25,000 FRIEND. Tổng thời gian 0.7s
+
+Sau lần 1: 5000, 25000 | sau lần 2: 5000, 25000 | mong đợi: 5000, 25000
+Cặp có >1 cạnh: 0 | cạnh tự nối: 0
+KẾT QUẢ GĐ3: ĐẠT
+Đã dọn dữ liệu kiểm thử (Neo4j, socialdb_test)
