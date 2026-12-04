@@ -87,6 +87,16 @@ Các lệnh và cấu hình giống hệt nhau trên macOS; cần chạy lại T
   `"${auth[@]}"` bị báo "unbound variable" (lỗi bị giấu vì lệnh ping đẩy stderr vào /dev/null). Sửa trong `scripts/cluster/lib.sh` bằng
   `${auth[@]+"${auth[@]}"}`; chạy lại toàn bộ up/init/test/failover bằng bash 3.2.57 → đều ĐẠT (2 log GD5 mới nhất).
 
+**Chuẩn bị ráp 3 máy (04/12, sau khi chạy đạt trên M1)**
+- Clone mới từ GitHub, làm đúng README phần A → T0, T2, T3, GĐ2, GĐ3 đều ĐẠT (người ngoài dựng lại được).
+- Log Khoa chạy trên M1 (macOS): `GD5_cluster_20261204_095354.log`, `GD5_failover_20261204_100825.log` — ĐẠT, failover 1 s.
+- `scripts/cluster/preflight.sh <n>`: kiểm tra Docker/RAM, IP máy khớp cluster.env, cổng trống, thấy 2 máy kia; in sha256 của
+  cluster.env và keyfile để 3 máy đối chiếu.
+- Mô phỏng chế độ B (3 máy LAN) bằng 3 IP riêng 10.99.0.1–3, cùng cổng 27017–27020 như máy thật: init, test (T1–T3), failover ĐẠT
+  (`GD5_cluster_20261204_031701.log`, `GD5_failover_20261204_031716.log`).
+- Thử đổi IP node3 (10.99.0.3 → 10.99.0.4): sửa cluster.env, `up.sh` lại, không chạy lại init → cụm vẫn ĐẠT (`GD5_doi-IP_*.log`).
+- Hướng dẫn cho TV2, TV3: `docs/huong-dan-TV2-TV3.md`.
+
 **Việc còn lại**
 - Ráp 3 máy thật (chế độ B), chạy `scripts/cluster/test.sh` và `failover.sh --manual`, lưu log.
 - Đối chiếu PDF v3: cổng, tên DB, số hiệu T4..T14; thống nhất định dạng CSV bạn bè với TV3.

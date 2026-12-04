@@ -1,0 +1,51 @@
+# GĐ5 — cụm 3 máy | 2026-12-04 03:19:40 +0000 | chạy từ vm | NODE_ADDR: 10.99.0.1, 10.99.0.2, 10.99.0.4
+
+## T1 — kết nối tới 3 máy
+[OK]   node1:27017 (MONGOS)
+[OK]   node1:27019 (CFG)
+[OK]   node1:27018 (RSA)
+[OK]   node1:27020 (RSB)
+[OK]   node2:27017 (MONGOS)
+[OK]   node2:27019 (CFG)
+[OK]   node2:27018 (RSA)
+[OK]   node2:27020 (RSB)
+[OK]   node3:27017 (MONGOS)
+[OK]   node3:27019 (CFG)
+[OK]   node3:27018 (RSA)
+[OK]   node3:27020 (RSB)
+
+## T2 — trạng thái replica set
+  node1:27019  PRIMARY    health=1
+  node2:27019  SECONDARY  health=1
+  node3:27019  SECONDARY  health=1
+SUMMARY cfgRS primary=1 secondary=2
+[OK]   cfgRS: 1 PRIMARY + 2 SECONDARY
+  node1:27018  PRIMARY    health=1
+  node2:27018  SECONDARY  health=1
+  node3:27018  SECONDARY  health=1
+SUMMARY rsA primary=1 secondary=2
+[OK]   rsA: 1 PRIMARY + 2 SECONDARY
+  node1:27020  PRIMARY    health=1
+  node2:27020  SECONDARY  health=1
+  node3:27020  SECONDARY  health=1
+SUMMARY rsB primary=1 secondary=2
+[OK]   rsB: 1 PRIMARY + 2 SECONDARY
+
+## T3 — sh.status() qua mongos
+SHARDS ["rsA rsA/node1:27018,node2:27018,node3:27018","rsB rsB/node1:27020,node2:27020,node3:27020"]
+KEY socialdb.posts {"authorId":"hashed"}
+KEY socialdb.comments {"postId":"hashed"}
+WC {"w":"majority","wtimeout":0}
+[OK]   2 shard rsA, rsB
+[OK]   posts shard {authorId: hashed}
+[OK]   comments shard {postId: hashed}
+
+## Bảo mật: không đăng nhập thì bị từ chối
+[OK]   truy cập không đăng nhập bị từ chối (Unauthorized)
+
+## Ghi/đọc bằng user ứng dụng qua từng mongos
+[OK]   ghi + đọc qua mongos node1:27017
+[OK]   ghi + đọc qua mongos node2:27017
+[OK]   ghi + đọc qua mongos node3:27017
+
+KẾT QUẢ GĐ5 (T1, T2, T3 trên cụm 3 node): ĐẠT

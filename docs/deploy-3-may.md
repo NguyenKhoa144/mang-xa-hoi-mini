@@ -35,7 +35,8 @@ RAM: 3 node trên 1 máy ≈ cụm dev (12 container MongoDB + Neo4j), vừa v�
 2. **node1** sửa `docker/cluster.env`: comment khối *Chế độ A*, bỏ comment khối *Chế độ B*, điền 3 IP; đổi mật khẩu.
 3. **node1** chạy `bash scripts/cluster/gen-keyfile.sh`, rồi gửi cho node2, node3 **hai file**: `docker/cluster.env`
    và `docker/secrets/keyfile` (qua Zalo/AirDrop/USB; không đưa lên GitHub).
-4. **Mỗi máy** (clone repo, chép 2 file vào đúng chỗ): `bash scripts/cluster/up.sh <số máy>`.
+4. **Mỗi máy** (clone repo, chép 2 file vào đúng chỗ): `bash scripts/cluster/preflight.sh <số máy>` — sửa hết dòng FAIL;
+   mã sha256 của `cluster.env` và `keyfile` in ra phải **giống nhau trên cả 3 máy**. Rồi `bash scripts/cluster/up.sh <số máy>`.
 5. **Tường lửa**: cho phép Docker nhận kết nối đến các cổng 27017–27020 (và 7474, 7687 trên node1).
    macOS: System Settings → Network → Firewall → cho phép "Docker". Kiểm tra từ máy khác: `nc -zv <IP> 27018`.
 6. **node1** chạy `bash scripts/cluster/init.sh`, sau đó `bash scripts/cluster/test.sh` (chạy được ở máy nào cũng được).
@@ -50,9 +51,16 @@ Cấu hình replica set ghi **tên** `node1..node3`, không ghi IP, nên không 
 
 1. Sửa `NODE1_ADDR..NODE3_ADDR` trong `docker/cluster.env`, gửi lại file cho 2 máy kia.
 2. Trên **từng máy**: `bash scripts/cluster/up.sh <số máy>` (compose tạo lại container với ánh xạ tên → IP mới; dữ liệu giữ nguyên trong volume).
-3. `bash scripts/cluster/test.sh` để xác nhận.
+3. `bash scripts/cluster/test.sh` để xác nhận. (Đã thử: đổi IP node3 rồi `up.sh` lại, không chạy `init.sh`, cụm vẫn đạt T1–T3 —
+   `docs/test-log/GD5_doi-IP_*.log`.)
 
 Mẹo tránh đổi IP: đặt IP tĩnh/DHCP reservation trên router, hoặc dùng Tailscale (IP 100.x cố định).
+
+## Máy Windows
+
+Các script là bash: trên Windows dùng **WSL2** (Ubuntu) + Docker Desktop bật "Use the WSL 2 based engine", clone repo trong WSL
+và chạy lệnh trong terminal WSL. Git Bash cũng chạy được phần lớn, nhưng WSL2 ít lỗi hơn.
+Tường lửa Windows: cho phép Docker Desktop Backend nhận kết nối mạng Private, cổng 27017–27020.
 
 ## Sự cố thường gặp
 

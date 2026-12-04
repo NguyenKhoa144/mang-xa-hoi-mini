@@ -1,0 +1,16 @@
+# Preflight node2 | 2026-12-04 03:15:29 +0000 | Linux x86_64 | bash 5.2.21(1)-release
+[OK]   Docker chạy, RAM cho Docker 15.7 GB (cần >= 3 GB)
+[OK]   Docker Compose version v5.7.1
+[OK]   cluster.env sha256=e0c3aa2cbf25  <- 3 máy phải giống nhau
+[OK]   keyfile     sha256=f3eddeef0c9c  <- 3 máy phải giống nhau
+[OK]   IP máy này có 10.99.0.2 = NODE2_ADDR
+[OK]   ping node1 (10.99.0.1)
+[OK]   ping node3 (10.99.0.3)
+[OK]   cổng 27017 trống
+[OK]   cổng 27018 trống
+[OK]   cổng 27019 trống
+[OK]   cổng 27020 trống
+[WARN] chưa tới được node1 (10.99.0.1) cổng 27017 27018 27019 27020 (máy chưa up.sh, hoặc tường lửa chặn)
+[WARN] chưa tới được node3 (10.99.0.3) cổng 27017 27018 27019 27020 (máy chưa up.sh, hoặc tường lửa chặn)
+
+KẾT QUẢ preflight node2: ĐẠT, có cảnh báo

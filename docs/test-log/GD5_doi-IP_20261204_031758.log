@@ -1,0 +1,17 @@
+# Thử đổi IP: node3 10.99.0.3 -> 10.99.0.4 (sửa cluster.env, up.sh lại cả 3 máy, KHÔNG chạy lại init.sh) | 2026-12-04 03:17:58 +0000
+node1: up.sh lại xong (container được tạo lại với ánh xạ IP mới, dữ liệu giữ nguyên)
+node2: up.sh lại xong (container được tạo lại với ánh xạ IP mới, dữ liệu giữ nguyên)
+node3: up.sh lại xong (container được tạo lại với ánh xạ IP mới, dữ liệu giữ nguyên)
+[OK]   node3:27017 (MONGOS)
+[OK]   node3:27019 (CFG)
+[OK]   node3:27018 (RSA)
+[OK]   node3:27020 (RSB)
+  node3:27019  SECONDARY  health=1
+SUMMARY cfgRS primary=1 secondary=2
+  node3:27018  SECONDARY  health=1
+SUMMARY rsA primary=1 secondary=2
+  node3:27020  SECONDARY  health=1
+SUMMARY rsB primary=1 secondary=2
+SHARDS ["rsA rsA/node1:27018,node2:27018,node3:27018","rsB rsB/node1:27020,node2:27020,node3:27020"]
+[OK]   ghi + đọc qua mongos node3:27017
+KẾT QUẢ GĐ5 (T1, T2, T3 trên cụm 3 node): ĐẠT
