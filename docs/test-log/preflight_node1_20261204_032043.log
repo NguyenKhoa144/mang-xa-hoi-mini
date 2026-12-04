@@ -1,0 +1,16 @@
+# Preflight node1 | 2026-12-04 03:20:43 +0000 | Linux x86_64 | bash 5.2.21(1)-release
+[OK]   Docker chạy, RAM cho Docker 15.7 GB (cần >= 5 GB)
+[OK]   Docker Compose version v5.7.1
+[OK]   cluster.env sha256=bf11d324d47c  <- 3 máy phải giống nhau
+[OK]   keyfile     sha256=f3eddeef0c9c  <- 3 máy phải giống nhau
+[OK]   IP máy này có 10.99.0.1 = NODE1_ADDR
+[OK]   ping node2 (10.99.0.2)
+[OK]   ping node3 (10.99.0.4)
+[OK]   cổng 27017 do node1-mongos giữ (đã up)
+[OK]   cổng 27018 do node1-rsa giữ (đã up)
+[OK]   cổng 27019 do node1-cfg giữ (đã up)
+[OK]   cổng 27020 do node1-rsb giữ (đã up)
+[OK]   tới được node2 (10.99.0.2) cổng 27017 27018 27019 27020
+[OK]   tới được node3 (10.99.0.4) cổng 27017 27018 27019 27020
+
+KẾT QUẢ preflight node1: ĐẠT
