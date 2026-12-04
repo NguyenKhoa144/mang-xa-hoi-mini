@@ -1,57 +1,83 @@
 # Mạng xã hội mini — MongoDB Sharded Cluster + Neo4j
 
-Đồ án CSDL nâng cao (CTH574T), Nhóm 06. Thiết kế: [docs/design.md](docs/design.md). Tiến độ: [docs/progress.md](docs/progress.md).
+Đồ án CSDL nâng cao (CTH574T), Nhóm 06. Thiết kế: [docs/design.md](docs/design.md) · Triển khai 3 máy: [docs/deploy-3-may.md](docs/deploy-3-may.md) · Tiến độ: [docs/progress.md](docs/progress.md).
 
 ## Cấu trúc
 
 ```
-docker/     compose.dev.yml (9 mongod + 3 mongos), compose.lite.yml (dự phòng thiếu RAM)
-scripts/    check-env.sh (T0), check-t1-network.sh (T1, 3 máy), init-cluster.sh, test-t2.sh, test-t3.sh
-seed/ app/ sync/ tests/ benchmark/   (các giai đoạn sau)
-docs/       design.md, progress.md, test-log/ (log kiểm thử cho báo cáo)
+docker/
+  compose.dev.yml        cụm dev 1 máy: 9 mongod + 3 mongos + Neo4j (1 mạng Docker)
+  compose.lite.yml       dự phòng thiếu RAM: 3 mongod + 1 mongos + Neo4j
+  node1/ node2/ node3/   compose.yml + .env.example cho từng máy của cụm 3 máy (GĐ5)
+  cluster.env.example    địa chỉ, cổng, mật khẩu chung của cụm 3 máy
+  secrets/               keyfile (không commit)
+scripts/
+  check-env.sh (T0) · check-t1-network.sh (T1) · init-cluster.sh · test-t2.sh · test-t3.sh · init-neo4j.sh
+  neo4j/                 schema.cypher (constraint), sample_graph.cypher (đồ thị mẫu 6 node)
+  cluster/               gen-keyfile, up, down, init, test, failover cho cụm 3 máy
+seed/load_neo4j.py       nạp User + FRIEND vào Neo4j theo lô (UNWIND + MERGE, chạy lại được)
+tests/                   kiểm thử GĐ3 + bộ sinh dữ liệu nhỏ để thử
+app/ sync/ benchmark/    (TV2, TV3)
+docs/                    design, deploy-3-may, progress, test-log/ (log cho báo cáo)
 ```
 
-## Dựng cụm phát triển trên 1 máy (macOS / Linux)
+Yêu cầu: Docker Desktop (cấp >= 8 GB RAM), Git, Python >= 3.11 (`pip install -r requirements.txt`).
 
-Yêu cầu: Docker Desktop (cấp >= 8 GB RAM), Git, Python >= 3.11.
+## A. Cụm phát triển trên 1 máy (dùng hằng ngày)
 
 ```bash
-cp .env.example .env                 # chỉnh nếu cần; KHÔNG commit .env
+cp .env.example .env                 # KHÔNG commit .env
 bash scripts/check-env.sh            # T0
 docker compose -f docker/compose.dev.yml --env-file .env up -d
-bash scripts/init-cluster.sh         # khởi tạo cfgRS, rsA, rsB, addShard, shardCollection, index (~1 phút)
+bash scripts/init-cluster.sh         # cfgRS, rsA, rsB, addShard, shardCollection, index (~1 phút)
 bash scripts/test-t2.sh              # T2: mỗi RS 1 PRIMARY + 2 SECONDARY
 bash scripts/test-t3.sh              # T3: 2 shard, posts & comments đã shard
+bash scripts/init-neo4j.sh           # GĐ2: constraint User.userId + đồ thị mẫu 6 node
 ```
 
-Kết nối từ máy host: `mongodb://localhost:27017,localhost:27117,localhost:27217/?w=majority` (3 mongos).
-Mở shell nhanh: `docker compose -f docker/compose.dev.yml exec n1-mongos mongosh socialdb`.
+- MongoDB: `mongodb://localhost:27017,localhost:27117,localhost:27217/?w=majority` (3 mongos, chưa bật xác thực ở dev).
+- Neo4j: http://localhost:7474 (bolt 7687), tài khoản trong `.env`.
+- Shell nhanh: `docker compose -f docker/compose.dev.yml exec n1-mongos mongosh socialdb`.
+- Mỗi mongod `wiredTigerCacheSizeGB=0.25`, Neo4j heap/pagecache 512 MB. Cụm rỗi dùng ≈ 1,3 GB RAM (chưa kể Neo4j).
+- Thiếu RAM: `docker/compose.lite.yml` + `MODE=lite bash scripts/init-cluster.sh` (đạt T3, không đạt T2).
 
-Cụm chạy rỗi dùng khoảng 1,3 GB RAM (mỗi mongod `wiredTigerCacheSizeGB=0.25`, đặt bằng `WT_CACHE_GB` trong `.env`).
-
-### Nếu thiếu RAM: bản lite
+### Nạp đồ thị bạn bè vào Neo4j (GĐ3)
 
 ```bash
-docker compose -f docker/compose.lite.yml --env-file .env up -d
-MODE=lite bash scripts/init-cluster.sh
-MODE=lite bash scripts/test-t3.sh    # lite đạt T3 nhưng không đạt T2 (mỗi RS chỉ 1 thành viên)
+python seed/load_neo4j.py --friends-csv seed/out/friendships.csv          # User lấy từ MongoDB socialdb.users
+python seed/load_neo4j.py --users-csv seed/out/users.csv --friends-csv seed/out/friendships.csv
+bash tests/test_gd3_load_neo4j.sh    # kiểm thử: nạp 2 lần, số node/cạnh không đổi
 ```
 
-### Dừng / xoá
+CSV bạn bè: cột `userId1,userId2[,since]` (đổi bằng `--friend-cols`). Cặp trùng/đảo chiều/tự kết bạn bị bỏ;
+mỗi cặp lưu đúng 1 cạnh `FRIEND` (id nhỏ → id lớn), truy vấn dùng mẫu không chiều.
+
+## B. Cụm 3 máy (GĐ5)
+
+Xem chi tiết [docs/deploy-3-may.md](docs/deploy-3-may.md). Chạy thử cả 3 node trên 1 máy:
 
 ```bash
-docker compose -f docker/compose.dev.yml stop        # dừng, giữ dữ liệu
-docker compose -f docker/compose.dev.yml down        # xoá container, GIỮ volume dữ liệu
-docker compose -f docker/compose.dev.yml down -v     # XOÁ LUÔN dữ liệu (cẩn thận)
+cp docker/cluster.env.example docker/cluster.env
+bash scripts/cluster/gen-keyfile.sh
+bash scripts/cluster/up.sh 1 && bash scripts/cluster/up.sh 2 && bash scripts/cluster/up.sh 3
+bash scripts/cluster/init.sh && bash scripts/cluster/test.sh && bash scripts/cluster/failover.sh
 ```
 
-`init-cluster.sh` chạy lại được nhiều lần: bước nào đã làm thì bỏ qua.
+Lên 3 máy thật: điền IP vào `docker/cluster.env`, chép `cluster.env` + `secrets/keyfile` sang 2 máy kia, mỗi máy `up.sh <n>`, node1 `init.sh`.
 
-## Triển khai 3 máy thật
+## Dừng / xoá
 
-Sẽ bổ sung ở GĐ5 (`docker/compose.node{1,2,3}.yml`). Trước đó có thể chạy `scripts/check-t1-network.sh` trên từng máy
-sau khi thêm `node1..node3` vào `/etc/hosts` để kiểm tra T1.
+```bash
+docker compose -f docker/compose.dev.yml stop       # dev: dừng, giữ dữ liệu
+docker compose -f docker/compose.dev.yml down -v    # dev: XOÁ dữ liệu
+bash scripts/cluster/down.sh <n>                    # cụm 3 máy: tắt máy n, giữ dữ liệu
+bash scripts/cluster/down.sh <n> --volumes          # XOÁ dữ liệu máy n
+```
+
+Mọi script khởi tạo đều chạy lại được: bước nào đã làm thì bỏ qua.
 
 ## Quy ước
 
-Nhánh `feat/infra-...`, `fix/...`, `docs/...`; commit `feat:`/`fix:`/`docs:`/`test:`/`chore:`. Không commit `.env`, mật khẩu, IP riêng, dữ liệu sinh ra.
+Nhánh `feat/infra-...`, `fix/...`, `docs/...`; commit `feat:`/`fix:`/`docs:`/`test:`/`chore:`; PR nhỏ có cách kiểm tra.
+Không commit `.env`, `docker/cluster.env`, `docker/secrets/*`, mật khẩu, IP riêng, dữ liệu sinh ra.
+Cypher truy vấn nghiệp vụ thuộc TV2 (`app/cypher/queries.py`); `scripts/neo4j/` chỉ chứa lược đồ và đồ thị mẫu kiểm tra.

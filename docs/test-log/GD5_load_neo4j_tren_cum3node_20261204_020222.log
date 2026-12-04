@@ -1,0 +1,10 @@
+# load_neo4j.py trên cụm 3 node (MongoDB có xác thực, Neo4j node1) | 2026-12-04 02:02:22 +0000
+fixture: 2000 users -> MongoDB, 8052 dòng friendships -> <tmp>/friendships.csv (8000 cặp hợp lệ)
+>> Nạp User từ MongoDB socialdb_test.users (lô 5000)
+   User: xong 2,000 dòng trong 1.3s
+>> Nạp FRIEND từ <tmp>/friendships.csv
+   FRIEND: xong 8,000 dòng trong 1.4s
+   đọc 8,052 dòng, bỏ 2 tự kết bạn, 50 cặp trùng -> 8,000 cặp
+== Neo4j hiện có 2,000 User, 8,000 FRIEND. Tổng thời gian 3.5s
+== Neo4j hiện có 2,000 User, 8,000 FRIEND. Tổng thời gian 0.6s
+Đã dọn dữ liệu kiểm thử

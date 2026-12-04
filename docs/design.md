@@ -39,11 +39,14 @@
 
 - `docker/compose.dev.yml`: đủ 9 mongod + 3 mongos trên 1 máy; mỗi container mang tên `nX-<vai trò>` để mô phỏng máy X.
 - `wiredTigerCacheSizeGB=0.25` mỗi mongod (Mac M1, Docker 8 GB).
+- `docker/node{1,2,3}/compose.yml`: cụm 3 máy; chạy thử được cả 3 trên 1 máy (các node nối nhau qua cổng host).
 - `docker/compose.lite.yml`: dự phòng khi thiếu RAM — mỗi RS 1 thành viên, 1 mongos (không đạt T2, chỉ để code/thử chức năng).
 
 ## 3.5. Quyết định kỹ thuật và đánh đổi
 
 - **Neo4j chỉ 1 nút** (bản Community không có cluster): M1 hỏng thì mất chức năng đồ thị; dữ liệu gốc vẫn ở MongoDB và nạp lại được bằng `seed/load_neo4j.py` (MERGE, chạy lại được).
 - **3 máy là mức tối thiểu**: chịu được hỏng đúng 1 máy; hỏng 2 máy thì mọi RS mất đa số, cụm chỉ còn đọc (nếu cho phép đọc secondary) hoặc ngừng.
-- **Dev không bật xác thực** (không keyFile, không user) để dựng nhanh; bản 3 máy thật (GĐ5) sẽ bật keyFile nội bộ và để mật khẩu trong `.env`.
+- **Dev không bật xác thực** để dựng nhanh; cụm 3 máy (GĐ5) bật keyFile nội bộ + user `admin` (root) và `app` (readWrite socialdb), mật khẩu trong `docker/cluster.env`.
+- **Thành viên ở node1 có priority 2** để PRIMARY nằm ở node1 khi đủ 3 máy (dễ quản trị); mất node1 thì node2/node3 tự bầu PRIMARY mới (đo được ~2 giây).
+- **Thành viên RS quảng bá bằng tên `nodeX:cổng`**, tên ánh xạ sang IP qua `extra_hosts` → đổi IP không phải cấu hình lại replica set.
 - Shard key hashed đổi lại khả năng truy vấn theo khoảng trên `authorId`/`postId` — chấp nhận được vì truy vấn chủ yếu là "bằng" theo một id.

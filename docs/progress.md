@@ -6,6 +6,13 @@
 | T1 | 3 máy phân giải tên, thông cổng | Chưa chạy (cần 3 máy), đã có `scripts/check-t1-network.sh` | |
 | T2 | cfgRS, rsA, rsB: mỗi RS 1 PRIMARY + 2 SECONDARY | ĐẠT | `test-log/T2_rs-status_20261204_012655.log` |
 | T3 | sh.status: 2 shard, posts & comments đã shard | ĐẠT (cả bản dev và lite) | `test-log/T3_sh-status_20261204_012659.log`, `test-log/T3_lite_sh-status_20261204_012723.log` |
+| GĐ2 | Neo4j: constraint unique User.userId, đồ thị mẫu 6 node | ĐẠT | `test-log/GD2_neo4j_20261204_015456.log` |
+| GĐ3 | load_neo4j.py: 5.000 User + 25.000 FRIEND, chạy lại không đổi | ĐẠT | `test-log/GD3_load_neo4j_20261204_015605.log` |
+| GĐ5 | Cụm 3 node (node1..3) chạy thử trên 1 máy: T1, T2, T3, xác thực, ghi qua 3 mongos | ĐẠT | `test-log/GD5_cluster_20261204_020201.log` |
+| GĐ5 | Tắt node1 → vẫn ghi w:majority, bật lại → node1 lấy lại PRIMARY | ĐẠT | `test-log/GD5_failover_20261204_020116.log` |
+| T1 (3 máy thật) | 3 máy LAN thấy nhau | Chưa chạy — chờ ráp 3 máy | `scripts/cluster/test.sh` |
+
+> Số hiệu T4..T14 của kế hoạch v3 chưa đối chiếu (chưa có file PDF), nên các bước GĐ2–GĐ5 tạm ghi theo tên giai đoạn.
 
 ## 04/12/2026 — GĐ0 + GĐ1
 
@@ -41,4 +48,41 @@ Các lệnh và cấu hình giống hệt nhau trên macOS; cần chạy lại T
 - Dev chưa bật xác thực/keyFile (dựng nhanh); bật ở GĐ5.
 - Thiết kế viết theo tóm tắt v3 trong CLAUDE.md; **cần đối chiếu mục 3 của file PDF v3** và runbook_v3 rồi chỉnh nếu lệch (cổng, tên DB, index).
 
-**Việc tiếp theo:** GĐ2 (Neo4j trong compose, constraint `User.userId`, đồ thị mẫu 6 node).
+## 04/12/2026 — GĐ2, GĐ3, GĐ5
+
+**GĐ2 — Neo4j (xong)**
+- Neo4j 5.26.34 Community trong `compose.dev.yml` và `compose.lite.yml`, heap 512 MB + pagecache 512 MB, cổng 7474/7687.
+- `scripts/neo4j/schema.cypher`: constraint `user_userId_unique` (User.userId unique).
+- `scripts/init-neo4j.sh` nạp đồ thị mẫu 6 node (userId 900001..900006, 6 cạnh FRIEND) và tự kiểm tra:
+  bạn của 1 = {2, 3}; gợi ý bạn cho 1 = {4, 5} mỗi người 1 bạn chung; đường ngắn nhất 1→6 dài 3 cạnh;
+  chèn trùng userId bị constraint từ chối. Xong thì xoá đồ thị mẫu (`KEEP_SAMPLE=1` để giữ).
+
+**GĐ3 — `seed/load_neo4j.py` (xong)**
+- User đọc từ MongoDB `users` (nguồn gốc) hoặc CSV; FRIEND đọc từ CSV `userId1,userId2[,since]`.
+- Nạp theo lô `UNWIND` (mặc định 5.000 dòng/lô) + `MERGE` → chạy lại được. Mỗi cặp bạn lưu đúng 1 cạnh (id nhỏ → lớn),
+  bỏ cặp trùng, cặp đảo chiều, tự kết bạn; cạnh chỉ tạo khi cả 2 User đã có (không sinh node rỗng).
+- Kiểm thử `tests/test_gd3_load_neo4j.sh`: 5.000 user, 25.052 dòng CSV (có 50 cặp đảo chiều, 2 tự kết bạn) →
+  5.000 User, 25.000 FRIEND; lần 1 mất 2,1 s, lần 2 mất 0,7 s và số lượng không đổi; không có cặp 2 cạnh, không có cạnh tự nối.
+- Định dạng CSV cần thống nhất với TV3 (bộ sinh dữ liệu); `--friend-cols` cho phép đổi tên cột.
+
+**GĐ5 — cụm 3 máy (xong phần chạy thử trên 1 máy)**
+- Theo yêu cầu của Khoa: 3 thư mục `docker/node1`, `docker/node2`, `docker/node3`, mỗi thư mục có `compose.yml` + `.env.example`;
+  cấu hình chung ở `docker/cluster.env` (chế độ A: 3 node trên 1 máy; chế độ B: 3 máy LAN).
+- Thành viên replica set quảng bá bằng tên `nodeX:cổng`; tên ánh xạ sang `host-gateway` (1 máy) hoặc IP LAN (3 máy) qua `extra_hosts`.
+  Ở chế độ 1 máy, các node gọi nhau qua cổng của máy host — đi đúng đường như 3 máy thật, không dùng chung mạng Docker.
+- Bật xác thực: keyFile nội bộ (`scripts/cluster/gen-keyfile.sh`), user `admin` tạo bằng localhost exception, user `app` (readWrite socialdb).
+- `scripts/cluster/init.sh` (~65 s, chạy lại được) · `test.sh` · `failover.sh` (có `--manual` cho 3 máy thật).
+- Kết quả: T1 12/12 cổng thông; T2 cả 3 RS 1 PRIMARY + 2 SECONDARY; T3 2 shard, đúng shard key, w:majority;
+  truy cập không đăng nhập bị từ chối (Unauthorized); ghi + đọc bằng user `app` qua cả 3 mongos.
+- Chịu lỗi: tắt toàn bộ node1 (đang giữ PRIMARY cả 3 RS) → sau ~2 s node2 thành PRIMARY cả 3 RS; ghi 100 bài w:majority qua
+  mongos node2/node3 thành công; bật node1 lại → node1 bắt kịp, lấy lại PRIMARY (priority 2), đọc đủ 100 bài.
+- `load_neo4j.py` chạy được với cụm có xác thực (2.000 user, 8.000 cặp) — `test-log/GD5_load_neo4j_tren_cum3node_*.log`.
+- Hướng dẫn triển khai, đổi IP và xử lý sự cố: `docs/deploy-3-may.md`.
+
+**Vấn đề gặp và cách xử lý**
+- `cypher-shell ... | tee | grep -q` với `pipefail` báo sai (grep thoát sớm → tee nhận SIGPIPE) → chụp output vào biến rồi mới grep.
+- Mongo bắt keyFile quyền 400 và thuộc user mongodb; file mount từ Mac khó chỉnh quyền → container chép keyFile vào `/tmp`, đặt quyền rồi mới chạy mongod.
+
+**Việc còn lại**
+- Ráp 3 máy thật (chế độ B), chạy `scripts/cluster/test.sh` và `failover.sh --manual`, lưu log.
+- Đối chiếu PDF v3: cổng, tên DB, số hiệu T4..T14; thống nhất định dạng CSV bạn bè với TV3.

@@ -1,0 +1,137 @@
+# Máy node1 của cụm 3 máy (GĐ5). Mỗi máy chạy: mongos + 1 thành viên cfgRS + 1 thành viên rsA + 1 thành viên rsB + Neo4j.
+# Chạy (từ thư mục gốc repo):  bash scripts/cluster/up.sh 1
+# Địa chỉ & cổng của cả 3 máy nằm ở docker/cluster.env; tinh chỉnh riêng máy này ở docker/node1/.env
+#
+# Các thành viên replica set quảng bá mình là "node1:<cổng ngoài>". Tên node1..node3 được ánh xạ
+# vào container bằng extra_hosts (NODEx_ADDR): "host-gateway" khi chạy thử cả 3 trên 1 máy, IP LAN khi chạy 3 máy thật.
+name: ${COMPOSE_PROJECT_NAME:-mxh-node1}
+
+x-common: &common
+  image: ${MONGO_IMAGE:-mongo:8.0}
+  restart: unless-stopped
+  extra_hosts:
+    - "node1:${NODE1_ADDR:?thiếu NODE1_ADDR trong docker/cluster.env}"
+    - "node2:${NODE2_ADDR:?thiếu NODE2_ADDR}"
+    - "node3:${NODE3_ADDR:?thiếu NODE3_ADDR}"
+  volumes:
+    - ../secrets/keyfile:/run/secrets/keyfile:ro
+
+services:
+  cfg:
+    <<: *common
+    container_name: node1-cfg
+    hostname: node1-cfg
+    command:
+      - bash
+      - -c
+      - >-
+        cp /run/secrets/keyfile /tmp/keyfile && chown 999:999 /tmp/keyfile && chmod 400 /tmp/keyfile &&
+        exec docker-entrypoint.sh mongod --configsvr --replSet cfgRS --port 27019 --bind_ip_all
+        --keyFile /tmp/keyfile --wiredTigerCacheSizeGB ${WT_CACHE_GB:-0.25}
+    ports: ["${BIND_IP:-0.0.0.0}:${NODE1_CFG_PORT:-27019}:27019"]
+    volumes:
+      - ../secrets/keyfile:/run/secrets/keyfile:ro
+      - cfg-data:/data/db
+      - cfg-cfgdb:/data/configdb
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --port 27019 --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  rsa:
+    <<: *common
+    container_name: node1-rsa
+    hostname: node1-rsa
+    command:
+      - bash
+      - -c
+      - >-
+        cp /run/secrets/keyfile /tmp/keyfile && chown 999:999 /tmp/keyfile && chmod 400 /tmp/keyfile &&
+        exec docker-entrypoint.sh mongod --shardsvr --replSet rsA --port 27018 --bind_ip_all
+        --keyFile /tmp/keyfile --wiredTigerCacheSizeGB ${WT_CACHE_GB:-0.25}
+    ports: ["${BIND_IP:-0.0.0.0}:${NODE1_RSA_PORT:-27018}:27018"]
+    volumes:
+      - ../secrets/keyfile:/run/secrets/keyfile:ro
+      - rsa-data:/data/db
+      - rsa-cfgdb:/data/configdb
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --port 27018 --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  rsb:
+    <<: *common
+    container_name: node1-rsb
+    hostname: node1-rsb
+    command:
+      - bash
+      - -c
+      - >-
+        cp /run/secrets/keyfile /tmp/keyfile && chown 999:999 /tmp/keyfile && chmod 400 /tmp/keyfile &&
+        exec docker-entrypoint.sh mongod --shardsvr --replSet rsB --port 27020 --bind_ip_all
+        --keyFile /tmp/keyfile --wiredTigerCacheSizeGB ${WT_CACHE_GB:-0.25}
+    ports: ["${BIND_IP:-0.0.0.0}:${NODE1_RSB_PORT:-27020}:27020"]
+    volumes:
+      - ../secrets/keyfile:/run/secrets/keyfile:ro
+      - rsb-data:/data/db
+      - rsb-cfgdb:/data/configdb
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --port 27020 --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  mongos:
+    <<: *common
+    container_name: node1-mongos
+    hostname: node1-mongos
+    command:
+      - bash
+      - -c
+      - >-
+        cp /run/secrets/keyfile /tmp/keyfile && chown 999:999 /tmp/keyfile && chmod 400 /tmp/keyfile &&
+        exec gosu mongodb mongos --port 27017 --bind_ip_all --keyFile /tmp/keyfile
+        --configdb cfgRS/node1:${NODE1_CFG_PORT:-27019},node2:${NODE2_CFG_PORT:-27019},node3:${NODE3_CFG_PORT:-27019}
+    ports: ["${BIND_IP:-0.0.0.0}:${NODE1_MONGOS_PORT:-27017}:27017"]
+    depends_on:
+      cfg: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  neo4j:
+    image: ${NEO4J_IMAGE:-neo4j:5.26-community}
+    restart: unless-stopped
+    container_name: node1-neo4j
+    hostname: node1-neo4j
+    environment:
+      NEO4J_AUTH: "${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?thiếu NEO4J_PASSWORD}"
+      NEO4J_server_memory_heap_initial__size: "${NEO4J_HEAP:-512m}"
+      NEO4J_server_memory_heap_max__size: "${NEO4J_HEAP:-512m}"
+      NEO4J_server_memory_pagecache_size: "${NEO4J_PAGECACHE:-512m}"
+      NEO4J_dbms_usage__report_enabled: "false"
+    ports: ["${BIND_IP:-0.0.0.0}:${NEO4J_HTTP_PORT:-7474}:7474", "${BIND_IP:-0.0.0.0}:${NEO4J_BOLT_PORT:-7687}:7687"]
+    volumes: ["neo4j-data:/data", "neo4j-logs:/logs"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+volumes:
+  cfg-data:
+  cfg-cfgdb:
+  rsa-data:
+  rsa-cfgdb:
+  rsb-data:
+  rsb-cfgdb:
+  neo4j-data:
+  neo4j-logs:

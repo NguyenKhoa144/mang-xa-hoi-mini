@@ -24,3 +24,9 @@ benchmark/results/raw/
 .DS_Store
 .idea/
 .vscode/
+
+# Cụm 3 máy
+docker/cluster.env
+docker/node*/.env
+docker/secrets/*
+!docker/secrets/.gitkeep
