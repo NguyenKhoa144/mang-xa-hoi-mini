@@ -1,16 +1,19 @@
 # Tiến độ — TV1 (Nguyễn Lâm Trọng Khoa, M1)
 
-| Test | Nội dung | Trạng thái | Log |
+Máy chạy: **cloud** = máy Linux dựng thử (Docker 29.9, MongoDB 8.0.38); **M1** = MacBook của Khoa (macOS, bash 3.2).
+
+| Test | Nội dung | Kết quả | Log (trong `test-log/`) |
 |---|---|---|---|
-| T0 | Môi trường: Docker, Compose, Git, Python >= 3.11, RAM Docker >= 8 GB | ĐẠT (môi trường dựng thử) · cần chạy lại trên M1 | `test-log/T0_check-env_cloud.log` |
-| T1 | 3 máy phân giải tên, thông cổng | Chưa chạy (cần 3 máy), đã có `scripts/check-t1-network.sh` | |
-| T2 | cfgRS, rsA, rsB: mỗi RS 1 PRIMARY + 2 SECONDARY | ĐẠT | `test-log/T2_rs-status_20261204_012655.log` |
-| T3 | sh.status: 2 shard, posts & comments đã shard | ĐẠT (cả bản dev và lite) | `test-log/T3_sh-status_20261204_012659.log`, `test-log/T3_lite_sh-status_20261204_012723.log` |
-| GĐ2 | Neo4j: constraint unique User.userId, đồ thị mẫu 6 node | ĐẠT | `test-log/GD2_neo4j_20261204_015456.log` |
-| GĐ3 | load_neo4j.py: 5.000 User + 25.000 FRIEND, chạy lại không đổi | ĐẠT | `test-log/GD3_load_neo4j_20261204_015605.log` |
-| GĐ5 | Cụm 3 node (node1..3) chạy thử trên 1 máy: T1, T2, T3, xác thực, ghi qua 3 mongos | ĐẠT | `test-log/GD5_cluster_20261204_020201.log` |
-| GĐ5 | Tắt node1 → vẫn ghi w:majority, bật lại → node1 lấy lại PRIMARY | ĐẠT | `test-log/GD5_failover_20261204_020116.log` |
-| T1 (3 máy thật) | 3 máy LAN thấy nhau | Chưa chạy — chờ ráp 3 máy | `scripts/cluster/test.sh` |
+| T0 | Môi trường: Docker, Compose, Git, Python >= 3.11, RAM Docker >= 8 GB | ĐẠT trên cloud · **M1: chưa chạy `check-env.sh`** | `T0_check-env_cloud.log` |
+| T1 | Các node thấy nhau qua tên máy + cổng (12/12 cổng) | ĐẠT: M1 (3 node/1 máy); cloud (3 node/1 máy và 3 IP riêng như LAN) | `GD5_cluster_20261204_095354.log` (M1), `GD5_cluster_20261204_031701.log` (3 IP) |
+| T1 | 3 máy thật trong LAN | **Chờ ráp 3 máy** | — |
+| T2 | cfgRS, rsA, rsB: mỗi RS 1 PRIMARY + 2 SECONDARY | ĐẠT: cụm dev (cloud), cụm 3 node (M1, cloud) | `T2_rs-status_20261204_012655.log`, `GD5_cluster_20261204_095354.log` |
+| T3 | sh.status: 2 shard, posts & comments đã shard, w:majority | ĐẠT: dev, lite (cloud); cụm 3 node (M1, cloud) | `T3_sh-status_20261204_012659.log`, `T3_lite_sh-status_20261204_012723.log`, `GD5_cluster_20261204_095354.log` |
+| GĐ2 | Neo4j: constraint unique User.userId, đồ thị mẫu 6 node | ĐẠT (cloud) | `GD2_neo4j_20261204_015456.log` |
+| GĐ3 | load_neo4j.py: 5.000 User + 25.000 FRIEND, chạy lại không đổi | ĐẠT (cloud; cả với cụm có xác thực) | `GD3_load_neo4j_20261204_015605.log`, `GD5_load_neo4j_tren_cum3node_20261204_020222.log` |
+| GĐ5 | Xác thực keyFile + user; không đăng nhập bị từ chối; ghi/đọc qua cả 3 mongos | ĐẠT (M1, cloud) | `GD5_cluster_20261204_095354.log` |
+| GĐ5 | Tắt node1 → node2 lên PRIMARY, vẫn ghi w:majority → bật lại, node1 lấy lại PRIMARY | ĐẠT: M1 (1 s), cloud (2 s) | `GD5_failover_20261204_100825.log` (M1), `GD5_failover_20261204_031716.log` |
+| GĐ5 | Đổi IP 1 máy, chỉ `up.sh` lại, không khởi tạo lại | ĐẠT (cloud, mô phỏng) | `GD5_doi-IP_20261204_031758.log` |
 
 > Số hiệu T4..T14 của kế hoạch v3 chưa đối chiếu (chưa có file PDF), nên các bước GĐ2–GĐ5 tạm ghi theo tên giai đoạn.
 
@@ -97,6 +100,17 @@ Các lệnh và cấu hình giống hệt nhau trên macOS; cần chạy lại T
 - Thử đổi IP node3 (10.99.0.3 → 10.99.0.4): sửa cluster.env, `up.sh` lại, không chạy lại init → cụm vẫn ĐẠT (`GD5_doi-IP_*.log`).
 - Hướng dẫn cho TV2, TV3: `docs/huong-dan-TV2-TV3.md`.
 
+**Rà soát trước khi gửi nhóm (04/12 chiều)**
+- Clone sạch từ GitHub: không có `.env`, `cluster.env`, keyfile hay mật khẩu thật trong repo; IP trong log chỉ là IP mô phỏng 10.99.0.x.
+- `shellcheck -S warning` sạch toàn bộ script; `ruff check` sạch phần Python.
+- Chạy lại toàn bộ bằng bash 3.2.57 (giống macOS): dev (T2, T3), Neo4j, GĐ3, cụm 3 node (init, test, failover, preflight) — đều ĐẠT.
+- Thêm `.gitattributes` ép LF (tránh lỗi `$'\r'` khi clone trên Windows); `preflight.sh` đọc IP Windows khi chạy trong WSL2,
+  báo `cluster.env` dính CRLF, băm keyfile/cluster.env sau khi bỏ khoảng trắng (chép qua Zalo/Windows vẫn so được).
+- Bổ sung hướng dẫn Windows/WSL2, tường lửa, hotspot trong `docs/huong-dan-TV2-TV3.md`.
+- Lịch sử commit đúng tiền tố `feat:/fix:/docs:/test:/chore:`. Các commit đầu đẩy thẳng `main` vì lúc đó repo còn trống;
+  từ lần rà soát này đi theo nhánh + PR như quy ước.
+
 **Việc còn lại**
 - Ráp 3 máy thật (chế độ B), chạy `scripts/cluster/test.sh` và `failover.sh --manual`, lưu log.
 - Đối chiếu PDF v3: cổng, tên DB, số hiệu T4..T14; thống nhất định dạng CSV bạn bè với TV3.
+- Chạy `bash scripts/check-env.sh` trên M1 để có log T0 của máy thật.

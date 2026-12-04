@@ -57,7 +57,7 @@ $(ipconfig.exe 2>/dev/null | tr -d '\r' | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}'
     mine=$(echo "$owners" | grep -E "^node$n-" | head -1); other=$(echo "$owners" | grep -vE "^node[123]-" | head -1)
     if [ -n "$mine" ]; then ok "cổng $p do $mine giữ (đã up)"
     elif [ -n "$other" ]; then bad "cổng $p đang bị $other chiếm (cụm dev? docker compose -f docker/compose.dev.yml stop)"
-    elif (command -v lsof >/dev/null && lsof -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1); then bad "cổng $p đang bị chương trình khác chiếm (lsof -iTCP:$p)"
+    elif command -v lsof >/dev/null && lsof -nP -iTCP:"$p" -sTCP:LISTEN 2>/dev/null | grep -q LISTEN; then bad "cổng $p đang bị chương trình khác chiếm (lsof -iTCP:$p)"
     else ok "cổng $p trống"; fi
   done
 
