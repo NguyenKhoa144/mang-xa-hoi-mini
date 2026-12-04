@@ -1,0 +1,10 @@
+# GĐ5 — failover 1 máy | 2026-12-04 10:08:25 +0700
+PRIMARY trước: cfgRS=node1:27019 rsA=node1:27018 rsB=node1:27020
+>> Đã tắt node1 (mongos, cfg, rsa, rsb) lúc 10:08:30
+PRIMARY mới sau 1s: cfgRS=node2:27119 rsA=node2:27118 rsB=node2:27120
+WRITE 100 COUNT 100
+[OK]   mất node1 vẫn ghi w:majority 100 bài qua mongos node2/node3
+>> Đã bật lại node1
+PRIMARY sau khi node1 trở lại: cfgRS=node1:27019 rsA=node1:27018 rsB=node1:27020
+Đọc lại qua mongos sau khi node1 trở lại: N 100 (mong đợi N 100)
+KẾT QUẢ failover 1 máy: ĐẠT
