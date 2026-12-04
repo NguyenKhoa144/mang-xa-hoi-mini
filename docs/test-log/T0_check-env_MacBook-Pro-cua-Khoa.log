@@ -1,0 +1,10 @@
+# T0 — kiểm tra môi trường | 2026-12-04 13:29:55 +0700 | Darwin arm64
+[OK]   docker client: Docker version 29.10.1, build c48360f
+[OK]   docker daemon đang chạy: server 29.10.1
+[OK]   RAM cấp cho Docker: 7.7 GB (>= 8 GB)
+[OK]   Docker Compose version v5.8.1
+[OK]   git version 2.52.0
+[OK]   python 3.11 (/Library/Frameworks/Python.framework/Versions/3.11/bin/python3.11)
+[WARN] chưa có .env -> cp .env.example .env
+[OK]   .env nằm trong .gitignore
+KẾT QUẢ T0: ĐẠT
