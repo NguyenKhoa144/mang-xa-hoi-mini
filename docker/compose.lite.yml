@@ -1,0 +1,62 @@
+# Cấu hình LITE (dự phòng khi thiếu RAM): mỗi RS 1 thành viên + 1 mongos.
+# Vẫn là sharded cluster 2 shard (đạt T3) nhưng KHÔNG đạt T2 (không có secondary).
+# Chạy:  docker compose -f docker/compose.lite.yml --env-file .env up -d
+#        MODE=lite bash scripts/init-cluster.sh
+x-mongod: &mongod
+  image: ${MONGO_IMAGE:-mongo:8.0}
+  restart: unless-stopped
+  networks: [mxh]
+  healthcheck:
+    test: ["CMD-SHELL", "mongosh --quiet --port $${PORT} --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+    start_period: 10s
+
+services:
+  n1-cfg:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n1-cfg
+    hostname: n1-cfg
+    environment: { PORT: "27019" }
+    command: ["mongod", "--configsvr", "--replSet", "cfgRS", "--port", "27019", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n1-cfg-data:/data/db", "n1-cfg-cfgdb:/data/configdb"]
+
+  n1-rsa:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n1-rsa
+    hostname: n1-rsa
+    environment: { PORT: "27018" }
+    command: ["mongod", "--shardsvr", "--replSet", "rsA", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n1-rsa-data:/data/db", "n1-rsa-cfgdb:/data/configdb"]
+
+  n1-rsb:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n1-rsb
+    hostname: n1-rsb
+    environment: { PORT: "27020" }
+    command: ["mongod", "--shardsvr", "--replSet", "rsB", "--port", "27020", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n1-rsb-data:/data/db", "n1-rsb-cfgdb:/data/configdb"]
+
+  n1-mongos:
+    image: ${MONGO_IMAGE:-mongo:8.0}
+    restart: unless-stopped
+    networks: [mxh]
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n1-mongos
+    hostname: n1-mongos
+    command: ["mongos", "--configdb", "cfgRS/n1-cfg:27019", "--port", "27017", "--bind_ip_all"]
+    ports: ["${MONGOS1_PORT:-27017}:27017"]
+    depends_on:
+      n1-cfg: { condition: service_healthy }
+
+networks:
+  mxh:
+    name: ${COMPOSE_PROJECT_NAME:-mxh}-net
+
+volumes:
+  n1-cfg-data:
+  n1-cfg-cfgdb:
+  n1-rsa-data:
+  n1-rsa-cfgdb:
+  n1-rsb-data:
+  n1-rsb-cfgdb:

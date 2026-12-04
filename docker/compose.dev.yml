@@ -1,0 +1,152 @@
+# Cụm MongoDB 8.0 mô phỏng 3 máy trên 1 máy (GĐ1).
+# 9 mongod (cfgRS, rsA, rsB x 3 thành viên) + 3 mongos. Container nX-* đóng vai máy nodeX.
+# Chạy:  docker compose -f docker/compose.dev.yml --env-file .env up -d
+#        bash scripts/init-cluster.sh
+x-mongod: &mongod
+  image: ${MONGO_IMAGE:-mongo:8.0}
+  restart: unless-stopped
+  networks: [mxh]
+  healthcheck:
+    test: ["CMD-SHELL", "mongosh --quiet --port $${PORT} --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+    start_period: 10s
+
+x-mongos: &mongos
+  image: ${MONGO_IMAGE:-mongo:8.0}
+  restart: unless-stopped
+  networks: [mxh]
+  command: ["mongos", "--configdb", "cfgRS/n1-cfg:27019,n2-cfg:27019,n3-cfg:27019", "--port", "27017", "--bind_ip_all"]
+  healthcheck:
+    test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+
+services:
+  n1-cfg:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n1-cfg
+    hostname: n1-cfg
+    environment: { PORT: "27019" }
+    command: ["mongod", "--configsvr", "--replSet", "cfgRS", "--port", "27019", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n1-cfg-data:/data/db", "n1-cfg-cfgdb:/data/configdb"]
+
+  n1-rsa:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n1-rsa
+    hostname: n1-rsa
+    environment: { PORT: "27018" }
+    command: ["mongod", "--shardsvr", "--replSet", "rsA", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n1-rsa-data:/data/db", "n1-rsa-cfgdb:/data/configdb"]
+
+  n1-rsb:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n1-rsb
+    hostname: n1-rsb
+    environment: { PORT: "27020" }
+    command: ["mongod", "--shardsvr", "--replSet", "rsB", "--port", "27020", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n1-rsb-data:/data/db", "n1-rsb-cfgdb:/data/configdb"]
+
+  n2-cfg:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n2-cfg
+    hostname: n2-cfg
+    environment: { PORT: "27019" }
+    command: ["mongod", "--configsvr", "--replSet", "cfgRS", "--port", "27019", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n2-cfg-data:/data/db", "n2-cfg-cfgdb:/data/configdb"]
+
+  n2-rsa:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n2-rsa
+    hostname: n2-rsa
+    environment: { PORT: "27018" }
+    command: ["mongod", "--shardsvr", "--replSet", "rsA", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n2-rsa-data:/data/db", "n2-rsa-cfgdb:/data/configdb"]
+
+  n2-rsb:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n2-rsb
+    hostname: n2-rsb
+    environment: { PORT: "27020" }
+    command: ["mongod", "--shardsvr", "--replSet", "rsB", "--port", "27020", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n2-rsb-data:/data/db", "n2-rsb-cfgdb:/data/configdb"]
+
+  n3-cfg:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n3-cfg
+    hostname: n3-cfg
+    environment: { PORT: "27019" }
+    command: ["mongod", "--configsvr", "--replSet", "cfgRS", "--port", "27019", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n3-cfg-data:/data/db", "n3-cfg-cfgdb:/data/configdb"]
+
+  n3-rsa:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n3-rsa
+    hostname: n3-rsa
+    environment: { PORT: "27018" }
+    command: ["mongod", "--shardsvr", "--replSet", "rsA", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n3-rsa-data:/data/db", "n3-rsa-cfgdb:/data/configdb"]
+
+  n3-rsb:
+    <<: *mongod
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n3-rsb
+    hostname: n3-rsb
+    environment: { PORT: "27020" }
+    command: ["mongod", "--shardsvr", "--replSet", "rsB", "--port", "27020", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${WT_CACHE_GB:-0.25}"]
+    volumes: ["n3-rsb-data:/data/db", "n3-rsb-cfgdb:/data/configdb"]
+
+  n1-mongos:
+    <<: *mongos
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n1-mongos
+    hostname: n1-mongos
+    ports: ["${MONGOS1_PORT:-27017}:27017"]
+    depends_on:
+      n1-cfg: { condition: service_healthy }
+      n2-cfg: { condition: service_healthy }
+      n3-cfg: { condition: service_healthy }
+
+  n2-mongos:
+    <<: *mongos
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n2-mongos
+    hostname: n2-mongos
+    ports: ["${MONGOS2_PORT:-27117}:27017"]
+    depends_on:
+      n1-cfg: { condition: service_healthy }
+      n2-cfg: { condition: service_healthy }
+      n3-cfg: { condition: service_healthy }
+
+  n3-mongos:
+    <<: *mongos
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-n3-mongos
+    hostname: n3-mongos
+    ports: ["${MONGOS3_PORT:-27217}:27017"]
+    depends_on:
+      n1-cfg: { condition: service_healthy }
+      n2-cfg: { condition: service_healthy }
+      n3-cfg: { condition: service_healthy }
+
+networks:
+  mxh:
+    name: ${COMPOSE_PROJECT_NAME:-mxh}-net
+
+volumes:
+  n1-cfg-data:
+  n1-cfg-cfgdb:
+  n1-rsa-data:
+  n1-rsa-cfgdb:
+  n1-rsb-data:
+  n1-rsb-cfgdb:
+  n2-cfg-data:
+  n2-cfg-cfgdb:
+  n2-rsa-data:
+  n2-rsa-cfgdb:
+  n2-rsb-data:
+  n2-rsb-cfgdb:
+  n3-cfg-data:
+  n3-cfg-cfgdb:
+  n3-rsa-data:
+  n3-rsa-cfgdb:
+  n3-rsb-data:
+  n3-rsb-cfgdb:
