@@ -1,0 +1,10 @@
+# T0 — kiểm tra môi trường | 2026-12-04 01:24:44 +0000 | Linux x86_64
+[OK]   docker client: Docker version 29.9.3, build 5457199
+[OK]   docker daemon đang chạy: server 29.9.3
+[OK]   RAM cấp cho Docker: 15.7 GB (>= 8 GB)
+[OK]   Docker Compose version v5.7.1
+[OK]   git version 2.43.0
+[OK]   python 3.11 (/usr/bin/python3.11)
+[WARN] chưa có .env -> cp .env.example .env
+[OK]   .env nằm trong .gitignore
+KẾT QUẢ T0: ĐẠT
