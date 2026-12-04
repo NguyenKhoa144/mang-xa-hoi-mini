@@ -1,0 +1,26 @@
+# GĐ2 — Neo4j | 2026-12-04 01:54:56 +0000 | MODE=dev
+name, versions, edition
+"Neo4j Kernel", ["5.26.34"], "community"
+
+## Tạo constraint
+name, type, labelsOrTypes, properties
+"user_userId_unique", "UNIQUENESS", ["User"], ["userId"]
+
+## Đồ thị mẫu 6 node
+kiem_tra, ket_qua
+"ban_cua_1", [900003, 900002]
+kiem_tra, goi_y, ban_chung
+"goi_y_cho_1", 900004, 1
+"goi_y_cho_1", 900005, 1
+kiem_tra, ket_qua, so_canh
+"duong_1_6", [900001, 900002, 900004, 900006], 3
+[OK]   bạn của 900001 đúng
+[OK]   gợi ý bạn cho 900001 đúng (900004, 900005)
+[OK]   đường ngắn nhất 1->6 dài 3
+       node=6, cạnh FRIEND=6 (mong đợi 6, 6)
+
+## Thử chèn trùng userId (phải bị từ chối)
+       Node(6) already exists with label `User` and property `userId` = 900001
+[OK]   constraint chặn trùng userId
+       đã xoá đồ thị mẫu
+KẾT QUẢ GĐ2 (Neo4j): ĐẠT

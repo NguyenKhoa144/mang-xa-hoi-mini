@@ -1,5 +1,5 @@
 # Cụm MongoDB 8.0 mô phỏng 3 máy trên 1 máy (GĐ1).
-# 9 mongod (cfgRS, rsA, rsB x 3 thành viên) + 3 mongos. Container nX-* đóng vai máy nodeX.
+# 9 mongod (cfgRS, rsA, rsB x 3 thành viên) + 3 mongos + Neo4j. Container nX-* đóng vai máy nodeX.
 # Chạy:  docker compose -f docker/compose.dev.yml --env-file .env up -d
 #        bash scripts/init-cluster.sh
 x-mongod: &mongod
@@ -127,6 +127,27 @@ services:
       n2-cfg: { condition: service_healthy }
       n3-cfg: { condition: service_healthy }
 
+  neo4j:
+    image: ${NEO4J_IMAGE:-neo4j:5.26-community}
+    restart: unless-stopped
+    networks: [mxh]
+    container_name: ${COMPOSE_PROJECT_NAME:-mxh}-neo4j
+    hostname: neo4j
+    environment:
+      NEO4J_AUTH: "${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-doi_mat_khau_nay}"
+      NEO4J_server_memory_heap_initial__size: "${NEO4J_HEAP:-512m}"
+      NEO4J_server_memory_heap_max__size: "${NEO4J_HEAP:-512m}"
+      NEO4J_server_memory_pagecache_size: "${NEO4J_PAGECACHE:-512m}"
+      NEO4J_dbms_usage__report_enabled: "false"
+    ports: ["${NEO4J_HTTP_PORT:-7474}:7474", "${NEO4J_BOLT_PORT:-7687}:7687"]
+    volumes: ["neo4j-data:/data", "neo4j-logs:/logs"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
 networks:
   mxh:
     name: ${COMPOSE_PROJECT_NAME:-mxh}-net
@@ -150,3 +171,5 @@ volumes:
   n3-rsa-cfgdb:
   n3-rsb-data:
   n3-rsb-cfgdb:
+  neo4j-data:
+  neo4j-logs:
