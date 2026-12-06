@@ -81,3 +81,5 @@ Mọi script khởi tạo đều chạy lại được: bước nào đã làm t
 Nhánh `feat/infra-...`, `fix/...`, `docs/...`; commit `feat:`/`fix:`/`docs:`/`test:`/`chore:`; PR nhỏ có cách kiểm tra.
 Không commit `.env`, `docker/cluster.env`, `docker/secrets/*`, mật khẩu, IP riêng, dữ liệu sinh ra.
 Cypher truy vấn nghiệp vụ thuộc TV2 (`app/cypher/queries.py`); `scripts/neo4j/` chỉ chứa lược đồ và đồ thị mẫu kiểm tra.
+
+Chạy FastAPI, dịch vụ đồng bộ và pytest T7–T9 theo [hướng dẫn backend TV2](docs/backend-tv2.md).
