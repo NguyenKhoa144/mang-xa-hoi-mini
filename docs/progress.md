@@ -46,7 +46,7 @@ Các lệnh và cấu hình giống hệt nhau trên macOS; cần chạy lại T
 **Quyết định kỹ thuật**
 - Cổng trong cụm: mongos 27017, rsA 27018, cfgRS 27019, rsB 27020 (giữ nguyên khi lên 3 máy). Ở dev, 3 mongos mở ra host ở 27017/27117/27217.
 - Dev chưa bật xác thực/keyFile (dựng nhanh); bật ở GĐ5.
-- Thiết kế viết theo tóm tắt v3 trong CLAUDE.md; **cần đối chiếu mục 3 của file PDF v3** và runbook_v3 rồi chỉnh nếu lệch (cổng, tên DB, index).
+- Cần đối chiếu cổng, tên database và index với mục 3 của PDF v3 và runbook_v3, rồi cập nhật thiết kế nếu có sai lệch.
 
 ## 04/12/2026 — GĐ2, GĐ3, GĐ5
 

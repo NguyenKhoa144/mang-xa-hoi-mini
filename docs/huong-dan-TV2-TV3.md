@@ -23,15 +23,11 @@ Khoa (node1) chuẩn bị và gửi cho 2 bạn **2 file**: `cluster.env` và `k
 
 1. Gửi IP máy mình cho Khoa: macOS `ipconfig getifaddr en0`, Windows/WSL `ipconfig` (lấy IPv4 của Wi-Fi).
 2. Nhận 2 file từ Khoa, chép vào repo: `docker/cluster.env` và `docker/secrets/keyfile`.
-3. Kiểm tra máy mình (Thuận số 2, Đăng số 3):
-   ```bash
-   bash scripts/cluster/preflight.sh 2
-   ```
-   Sửa hết dòng `[FAIL]`. Đọc mã `sha256` của cluster.env và keyfile cho Khoa — **3 máy phải giống nhau**.
-4. Bật máy mình: `bash scripts/cluster/up.sh 2`, báo Khoa "đã up".
+3. Thuận dùng số 2. Trên M3, Đăng chạy `bash scripts/cluster/preflight.sh 3`, so mã băm hai file với Khoa và xử lý các dòng FAIL. Thuận chạy lệnh tương ứng với số 2.
+4. Đăng chạy `bash scripts/cluster/up.sh 3`, Thuận chạy `bash scripts/cluster/up.sh 2`. Báo Khoa khi node tương ứng đã lên.
 5. Khoa chạy `init.sh` và `test.sh` trên node1. Xong thì cụm đã chạy; **không tắt Docker/không cho máy ngủ** cho tới khi xong buổi.
 6. Thử chịu lỗi: Thuận chạy `bash scripts/cluster/failover.sh --manual`, Khoa tắt/bật Docker theo lời nhắc.
-7. Đẩy log lên repo: `git add docs/test-log && git commit -m "test: log ráp 3 máy (node2)" && git pull --rebase && git push`.
+7. Xem lại log, ẩn IP riêng/chuỗi kết nối, thêm đúng file của máy mình và mở PR. Đăng ghi node3, Thuận ghi node2.
 
 ## Cho ứng dụng (TV2)
 

@@ -30,7 +30,7 @@ fail=0
   echo; echo "## T3 — sh.status() qua mongos"
   out=$(client "$(admin_uri "$(mongos_hosts)")" "
     sh.status();
-    const shards = db.adminCommand({listShards:1}).shards.map(s => s._id + ' ' + s.host);
+    const shards = db.adminCommand({listShards:1}).shards.map(s => s._id + ' ' + s.host).sort();
     print('SHARDS ' + JSON.stringify(shards));
     const cfg = db.getSiblingDB('config');
     for (const c of ['posts','comments']) { const x = cfg.collections.findOne({_id:'$DB.'+c}); print('KEY $DB.' + c + ' ' + JSON.stringify(x ? x.key : null)); }

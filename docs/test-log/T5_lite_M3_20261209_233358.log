@@ -1,0 +1,2 @@
+PASS T5/posts {'rsA': 5128, 'rsB': 4872}
+PASS T5/comments {'rsA': 10113, 'rsB': 9887}

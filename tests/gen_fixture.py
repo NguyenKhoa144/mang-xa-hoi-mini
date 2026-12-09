@@ -5,6 +5,8 @@ import csv, os, random, sys
 from pymongo import MongoClient, UpdateOne
 
 n_users, n_pairs, out = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+if n_users < 1 or not 0 <= n_pairs <= n_users * (n_users - 1) // 2:
+    sys.exit("Số user/cặp không hợp lệ; vượt số cặp phân biệt có thể sinh.")
 uri = os.getenv("MONGO_URI", "mongodb://localhost:27017"); db = os.getenv("MONGO_DB", "socialdb")
 rnd = random.Random(42)
 with MongoClient(uri) as cli:

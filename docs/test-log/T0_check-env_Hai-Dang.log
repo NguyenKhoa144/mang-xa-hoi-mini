@@ -1,0 +1,10 @@
+# T0 — kiểm tra môi trường | 2026-12-09 23:14:24 +0700 | Linux x86_64
+[OK]   docker client: Docker version 29.9.3, build 5457199
+[OK]   docker daemon đang chạy: server 29.9.3
+[FAIL] RAM cấp cho Docker: 3.8 GB (< 8 GB) -> tăng trong Docker Desktop hoặc dùng compose.lite.yml
+[OK]   Docker Compose version v5.7.0
+[OK]   git version 2.53.0
+[OK]   python 3.14 (/usr/bin/python3)
+[OK]   .env đã có
+[FAIL] .env CHƯA bị .gitignore
+KẾT QUẢ T0: CHƯA ĐẠT

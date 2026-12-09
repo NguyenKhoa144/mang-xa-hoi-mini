@@ -1,0 +1,6 @@
+PASS T4/users 1000
+PASS T4/posts 10000
+PASS T4/comments 20000
+PASS T4/users-schema 1000
+PASS T6 neo4j=1000, mongo=1000, lệch=0, mẫu=[]
+PASS T4/FRIEND thực=5000, thiếu/thừa=0
