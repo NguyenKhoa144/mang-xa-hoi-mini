@@ -47,9 +47,9 @@ LOG="docs/test-log/preflight_node${n}_${TS}.log"
   # 4. Cổng của máy này: trống, hoặc đang do chính container của cụm giữ
   for role in MONGOS RSA CFG RSB; do p=$(port "$n" $role)
     owners=$(docker ps --format '{{.Names}} {{.Ports}}' | grep -E "[:]$p->" | awk '{print $1}')
-    mine=$(echo "$owners" | grep -E "^node$n-" | head -1); other=$(echo "$owners" | grep -vE "^node[123]-" | head -1)
-    if [ -n "$mine" ]; then ok "cổng $p do $mine giữ (đã up)"
-    elif [ -n "$other" ]; then bad "cổng $p đang bị $other chiếm (cụm dev? docker compose -f docker/compose.dev.yml stop)"
+    mine=$(echo "$owners" | grep -E "^node$n-" | head -1); other=$(echo "$owners" | grep -vE "^node$n-" | head -1)
+    if [ -n "$other" ]; then bad "cổng $p đang bị $other chiếm; kiểm tra đúng container trước khi dừng"
+    elif [ -n "$mine" ]; then ok "cổng $p do $mine giữ (đã up)"
     elif (command -v lsof >/dev/null && lsof -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1); then bad "cổng $p đang bị chương trình khác chiếm (lsof -iTCP:$p)"
     else ok "cổng $p trống"; fi
   done

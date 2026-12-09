@@ -1,7 +1,6 @@
 # Thiết kế hệ thống — Mạng xã hội mini (CTH574T, Nhóm 06)
 
-> Chốt theo kiến trúc **v3 (3 máy)**. Bản này được viết từ phần tóm tắt v3 trong CLAUDE.md của TV1;
-> cần đối chiếu lại với mục 3 của `Pipeline_Mang_xa_hoi_mini_v3_3may.pdf` và sửa nếu có chỗ lệch.
+> Chốt theo kiến trúc **v3 (3 máy)**. Cần đối chiếu lại với mục 3 của `Pipeline_Mang_xa_hoi_mini_v3_3may.pdf` và sửa nếu có chỗ lệch.
 
 ## 3.1. Thành phần
 

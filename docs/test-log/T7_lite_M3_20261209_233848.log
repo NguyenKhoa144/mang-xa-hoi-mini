@@ -1,0 +1,24 @@
+{
+  truyVan: 'Co shard key',
+  dieuKien: {
+    _id: 1,
+    authorId: 6
+  },
+  stage: 'SINGLE_SHARD',
+  shards: [
+    'rsB'
+  ],
+  soBaiTraVe: 1
+}
+{
+  truyVan: 'Thieu shard key',
+  dieuKien: {
+    _id: 1
+  },
+  stage: 'SHARD_MERGE',
+  shards: [
+    'rsA',
+    'rsB'
+  ],
+  soBaiTraVe: 1
+}

@@ -107,7 +107,15 @@ def friends_from_csv(path: Path, c1: str, c2: str, stats: dict) -> Iterator[dict
 def run_batches(session, query: str, rows: Iterable[dict], size: int, label: str) -> int:
     total, t0 = 0, time.perf_counter()
     for i, batch in enumerate(batched(rows, size), 1):
-        session.execute_write(lambda tx, b=batch: tx.run(query, rows=b).consume())
+        def apply(tx):
+            result = tx.run(query, rows=batch)
+            if query == CYPHER_FRIENDS:
+                matched = result.single(strict=True)["n"]
+                if matched != len(batch):
+                    raise ValueError(f"Lô {i}: {matched}/{len(batch)} cặp có đủ hai User; kiểm tra CSV/User.")
+            else:
+                result.consume()
+        session.execute_write(apply)
         total += len(batch)
         if i % 10 == 0:
             print(f"   {label}: {total:,} dòng ({time.perf_counter() - t0:.1f}s)", flush=True)
@@ -128,6 +136,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--neo4j-user", default=os.getenv("NEO4J_USER", "neo4j"))
     ap.add_argument("--neo4j-password", default=os.getenv("NEO4J_PASSWORD"))
     a = ap.parse_args(argv)
+    if a.batch <= 0:
+        ap.error("--batch phải dương")
     if not a.neo4j_password:
         ap.error("thiếu NEO4J_PASSWORD (đặt trong .env hoặc --neo4j-password)")
     c1, c2 = [c.strip() for c in a.friend_cols.split(",")]
