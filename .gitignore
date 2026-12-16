@@ -30,3 +30,7 @@ docker/cluster.env
 docker/node*/.env
 docker/secrets/*
 !docker/secrets/.gitkeep
+
+# Dữ liệu đo cục bộ và nhật ký chưa rà soát
+benchmark/results/
+.local-runs/

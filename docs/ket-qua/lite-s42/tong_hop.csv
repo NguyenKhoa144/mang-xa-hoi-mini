@@ -1,0 +1,4 @@
+case,dataset,config,n,median_ms,p95_ms
+demo-post,S-42,A,90,0.380975,0.428296
+demo-post,S-42,B,90,0.767248,0.874252
+demo-post,S-42,C,90,0.748849,0.853433

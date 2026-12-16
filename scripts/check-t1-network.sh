@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # T1 — (cần 3 máy thật) kiểm tra 3 máy phân giải tên và thông cổng với nhau.
 # Chạy trên TỪNG máy sau khi đã sửa /etc/hosts:  bash scripts/check-t1-network.sh
-set -u
+set -uo pipefail
 HOSTS="${HOSTS:-node1 node2 node3}"
 PORTS="${PORTS:-27017 27018 27019 27020}"
 LOG="docs/test-log/T1_network_$(hostname -s).log"; mkdir -p docs/test-log
@@ -17,5 +17,5 @@ fail=0
     done
   done
   [ $fail -eq 0 ] && echo "KẾT QUẢ T1: ĐẠT" || echo "KẾT QUẢ T1: CHƯA ĐẠT"
+  exit "$fail"
 } 2>&1 | tee "$LOG"
-exit $fail

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # T0 — Kiểm tra môi trường phát triển của 1 máy (Docker, Compose, Git, Python >= 3.11, RAM Docker).
 # Dùng: bash scripts/check-env.sh [file_log]
-set -u
+set -uo pipefail
 LOG="${1:-docs/test-log/T0_check-env_$(hostname -s 2>/dev/null || echo host).log}"
 mkdir -p "$(dirname "$LOG")"
 fail=0
@@ -25,7 +25,11 @@ bad() { echo "[FAIL] $*"; fail=1; }
     else bad "python $v < 3.11"; fi
   else bad "chưa cài python3"; fi
   if [ -f .env ]; then ok ".env đã có"; else echo "[WARN] chưa có .env -> cp .env.example .env"; fi
-  if git check-ignore -q .env 2>/dev/null; then ok ".env nằm trong .gitignore"; else bad ".env CHƯA bị .gitignore"; fi
+  if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "[WARN] Không có kho Git ở đây. Kiểm tra .env trong bản clone."
+  elif git ls-files --error-unmatch .env >/dev/null 2>&1; then
+    bad ".env đang được Git theo dõi"
+  elif git check-ignore -q .env 2>/dev/null; then ok ".env nằm trong .gitignore"; else bad ".env CHƯA bị .gitignore"; fi
   [ $fail -eq 0 ] && echo "KẾT QUẢ T0: ĐẠT" || echo "KẾT QUẢ T0: CHƯA ĐẠT"
+  exit "$fail"
 } 2>&1 | tee "$LOG"
-exit $fail

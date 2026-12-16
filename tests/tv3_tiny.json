@@ -1,0 +1,6 @@
+{
+  "base_url": "http://127.0.0.1:8000",
+  "seed": 42,
+  "feed": {"path": "/feed/1", "items_path": ["items"], "id_path": ["postId"]},
+  "suggestions": {"path": "/suggestions/1", "items_path": ["items"], "id_path": ["userId"]}
+}
