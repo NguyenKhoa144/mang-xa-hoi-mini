@@ -7,8 +7,8 @@
 | Thành phần | Công nghệ | Vai trò |
 |---|---|---|
 | CSDL nội dung | MongoDB 8.0 Sharded Cluster | users, posts, comments |
-| CSDL quan hệ | Neo4j 5.26 Community (1 nút, đặt trên M1) | (:User)-[:FRIEND]-(:User), gợi ý bạn bè |
-| Ứng dụng | FastAPI (Python 3.11) | API, đồng bộ Mongo ↔ Neo4j |
+| CSDL đồ thị | Neo4j 5.26 Community (1 nút, đặt trên M1) | (:User)-[:FRIEND]-(:User), gợi ý bạn bè |
+| Ứng dụng | FastAPI (Python 3.11) | API đọc và ghép kết quả theo userId |
 
 ## 3.2. Bố trí 3 máy
 
@@ -43,7 +43,7 @@
 
 ## 3.5. Quyết định kỹ thuật và đánh đổi
 
-- **Neo4j chỉ 1 nút** (bản Community không có cluster): M1 hỏng thì mất chức năng đồ thị; dữ liệu gốc vẫn ở MongoDB và nạp lại được bằng `seed/load_neo4j.py` (MERGE, chạy lại được).
+- **Neo4j chỉ 1 nút** (bản Community không có cluster): M1 hỏng thì mất chức năng đồ thị; nạp lại User từ MongoDB và FRIEND từ CSV bằng `seed/load_neo4j.py`. Giữ CSV hoặc bộ sinh đúng phiên bản và seed. MERGE theo lô cập nhật hoặc thêm dữ liệu, không tự xóa cạnh thừa.
 - **3 máy là mức tối thiểu**: chịu được hỏng đúng 1 máy; hỏng 2 máy thì mọi RS mất đa số, cụm chỉ còn đọc (nếu cho phép đọc secondary) hoặc ngừng.
 - **Dev không bật xác thực** để dựng nhanh; cụm 3 máy (GĐ5) bật keyFile nội bộ + user `admin` (root) và `app` (readWrite socialdb), mật khẩu trong `docker/cluster.env`.
 - **Thành viên ở node1 có priority 2** để PRIMARY nằm ở node1 khi đủ 3 máy (dễ quản trị); mất node1 thì node2/node3 tự bầu PRIMARY mới (đo được ~2 giây).

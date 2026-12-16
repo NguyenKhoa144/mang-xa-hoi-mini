@@ -2,6 +2,8 @@
 
 Đồ án CSDL nâng cao (CTH574T), Nhóm 06. Thiết kế: [docs/design.md](docs/design.md) · Triển khai 3 máy: [docs/deploy-3-may.md](docs/deploy-3-may.md) · Tiến độ: [docs/progress.md](docs/progress.md).
 
+[Chạy hai API, kiểm thử và đo độ trễ](docs/kiem-thu-lien-csdl.md)
+
 ## Cấu trúc
 
 ```
@@ -17,11 +19,12 @@ scripts/
   cluster/               gen-keyfile, up, down, init, test, failover cho cụm 3 máy
 seed/load_neo4j.py       nạp User + FRIEND vào Neo4j theo lô (UNWIND + MERGE, chạy lại được)
 tests/                   kiểm thử GĐ3 + bộ sinh dữ liệu nhỏ để thử
-app/ sync/ benchmark/    (TV2, TV3)
+app/minisocial.py        bảng tin và gợi ý kết bạn
+benchmark/do_abc.py      so sánh đọc bài viết trên máy đơn và hai kiểu định tuyến qua mongos
 docs/                    design, deploy-3-may, progress, test-log/ (log cho báo cáo)
 ```
 
-Yêu cầu: Docker Desktop (cấp >= 8 GB RAM), Git, Python >= 3.11 (`pip install -r requirements.txt`).
+Yêu cầu: Docker Desktop (cấp >= 8 GB RAM), Git, Python >= 3.11 (`pip install -r requirements-demo.txt`).
 
 ## A. Cụm phát triển trên 1 máy (dùng hằng ngày)
 
@@ -44,8 +47,10 @@ bash scripts/init-neo4j.sh           # GĐ2: constraint User.userId + đồ th�
 ### Nạp đồ thị bạn bè vào Neo4j (GĐ3)
 
 ```bash
-python seed/load_neo4j.py --friends-csv seed/out/friendships.csv          # User lấy từ MongoDB socialdb.users
-python seed/load_neo4j.py --users-csv seed/out/users.csv --friends-csv seed/out/friendships.csv
+# Cụm dev mới. Nếu đã có S-42, xác minh trước khi nạp lại.
+python seed/run.py --size S --seed 42 --load
+python seed/load_neo4j.py --friends-csv seed/out/S-42/friendships.csv
+python seed/verify_tv3.py --size S --seed 42
 bash tests/test_gd3_load_neo4j.sh    # kiểm thử: nạp 2 lần, số node/cạnh không đổi
 ```
 
@@ -80,4 +85,4 @@ Mọi script khởi tạo đều chạy lại được: bước nào đã làm t
 
 Nhánh `feat/infra-...`, `fix/...`, `docs/...`; commit `feat:`/`fix:`/`docs:`/`test:`/`chore:`; PR nhỏ có cách kiểm tra.
 Không commit `.env`, `docker/cluster.env`, `docker/secrets/*`, mật khẩu, IP riêng, dữ liệu sinh ra.
-Cypher truy vấn nghiệp vụ thuộc TV2 (`app/cypher/queries.py`); `scripts/neo4j/` chỉ chứa lược đồ và đồ thị mẫu kiểm tra.
+Các truy vấn Cypher của API nằm trong `app/minisocial.py`; `scripts/neo4j/` chỉ chứa lược đồ và đồ thị mẫu kiểm tra.

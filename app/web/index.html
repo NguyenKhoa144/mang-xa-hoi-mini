@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nhịp Cầu · Mạng xã hội mini</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/ui/main.css">
+  <script src="/ui/main.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="shell bar">
+      <a class="logo" href="/" aria-label="Nhịp Cầu, về trang đầu">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="13" fill="#08796b"/>
+          <circle cx="28" cy="11" r="4" fill="#ffd585"/>
+          <path d="M7 25Q15 3 24 25M17 25Q25 10 33 25M8 29Q13 32 20 29T32 29" fill="none" stroke="white" stroke-width="2.9" stroke-linecap="round"/>
+        </svg>Nhịp Cầu
+      </a>
+      <nav aria-label="Điều hướng">
+        <button data-tab="feed" aria-current="page"><span data-icon="home"></span>Bảng tin</button>
+        <button data-tab="saved"><span data-icon="save"></span>Đã lưu</button>
+        <button data-tab="query"><span data-icon="db"></span>Truy vấn</button>
+      </nav>
+      <a class="docs" href="/docs" target="_blank" rel="noopener">Tài liệu API <span data-icon="external"></span></a>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="cover">
+      <div class="eyebrow">NHÓM 06 <i></i> ĐẠI HỌC CẦN THƠ</div>
+      <h1>Mạng xã hội mini</h1>
+      <form id="switcher">
+        <label for="uid"><span data-icon="user"></span>ID người dùng</label>
+        <input id="uid" type="number" min="1" max="2147483647" value="1" required>
+        <button type="submit">Xem <span data-icon="next"></span></button>
+      </form>
+    </section>
+    <div class="layout">
+      <div>
+        <div class="heading">
+          <h2 id="title">Bảng tin bạn bè</h2>
+          <div class="controls">
+            <select id="limit" aria-label="Số bài cần tải">
+              <option value="5">5 bài</option><option value="10">10 bài</option>
+              <option value="20" selected>20 bài</option><option value="50">50 bài</option>
+            </select>
+            <button id="refresh" class="square" aria-label="Tải lại" title="Tải lại"><span data-icon="refresh"></span></button>
+          </div>
+        </div>
+        <section id="stream" aria-live="polite"></section>
+      </div>
+      <aside>
+        <section class="panel suggestions">
+          <div class="asideTitle"><span data-icon="people"></span><h2>Có thể bạn quen</h2></div>
+          <div id="people" aria-live="polite"></div>
+          <button id="more" hidden></button>
+        </section>
+        <div class="hint">Chọn một người để xem bảng tin của họ.</div>
+      </aside>
+    </div>
+  </main>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>
