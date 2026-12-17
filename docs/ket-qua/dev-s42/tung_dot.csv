@@ -1,0 +1,13 @@
+round,folder,case,n,median_ms,p95_ms
+1,tich-hop-20261217_020720,feed,90,13.544,23.533
+1,tich-hop-20261217_020720,suggestions,90,13.142,21.636
+1,tich-hop-20261217_020720,insert_w1,90,1.348,2.695
+1,tich-hop-20261217_020720,insert_wmajority,90,3.114,6.033
+2,tich-hop-20261217_020724,feed,90,10.061,22.054
+2,tich-hop-20261217_020724,suggestions,90,12.289,16.559
+2,tich-hop-20261217_020724,insert_w1,90,1.765,3.574
+2,tich-hop-20261217_020724,insert_wmajority,90,2.788,5.285
+3,tich-hop-20261217_020728,feed,90,14.548,26.404
+3,tich-hop-20261217_020728,suggestions,90,11.648,20.658
+3,tich-hop-20261217_020728,insert_w1,90,1.591,4.777
+3,tich-hop-20261217_020728,insert_wmajority,90,4.156,8.219

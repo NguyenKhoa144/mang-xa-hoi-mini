@@ -14,6 +14,7 @@ from app.main import DELETED_USER, app
 from app.storage import connect, cypher
 from seed.load_neo4j import CYPHER_CONSTRAINT, ROOT
 from sync.check_consistency import differences
+from sync.resync_friends import friend_differences, resync
 from sync.sync_service import CHECKPOINT, rebuild
 
 FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH = range(900001, 900007)
@@ -25,7 +26,7 @@ def stores():
     if os.environ.get("MXH_TV2_TEST") != "1":
         pytest.skip("Đặt MXH_TV2_TEST=1 trên cụm thử nghiệm riêng, dữ liệu trống")
     with connect() as (db, graph):
-        if any(db[name].find_one() for name in ("users", "posts", "comments", "sync_checkpoints")):
+        if any(db[name].find_one() for name in ("users", "posts", "comments", "friendships", "sync_checkpoints")):
             pytest.fail("MongoDB phải trống để chạy kiểm thử TV2")
         if cypher(graph, queries.GRAPH_USER_IDS):
             pytest.fail("Neo4j phải trống để chạy kiểm thử TV2")
@@ -36,6 +37,7 @@ def stores():
             db.comments.delete_many({"authorId": {"$in": ids}})
             db.posts.delete_many({"authorId": {"$in": ids}})
             db.users.delete_many({"userId": {"$in": ids}})
+            db.friendships.delete_many({"$or": [{"low": {"$in": ids}}, {"high": {"$in": ids}}]})
             db.sync_checkpoints.delete_one({"_id": CHECKPOINT})
             cypher(graph, queries.PRUNE_USERS, write=True, ids=ids)
 
@@ -152,3 +154,25 @@ def test_t9_restart_after_user_changes(stores, tmp_path):
         rebuild(db, graph)
         assert http.get(f"/users/{FIRST}/friends").json() == [THIRD]
         assert not any(differences(db, graph).values())
+
+
+def test_t10_friendships_survive_graph_loss(stores):
+    db, graph = stores
+    db.users.insert_many([{"userId": uid, "username": f"u{uid}"} for uid in (FIRST, SECOND, THIRD)])
+    rebuild(db, graph)
+    with TestClient(app) as http:
+        assert http.put(f"/users/{SECOND}/friends/{FIRST}").status_code == 200
+        assert http.put(f"/users/{FIRST}/friends/{THIRD}").status_code == 200
+    assert db.friendships.count_documents({}) == 2
+    assert db.friendships.find_one({"_id": f"{FIRST}-{SECOND}"})["low"] == FIRST
+
+    # Mất toàn bộ dữ liệu Neo4j: dựng lại User từ MongoDB rồi FRIEND từ friendships.
+    cypher(graph, "MATCH (n:User) DETACH DELETE n", write=True)
+    rebuild(db, graph)
+    assert friend_differences(db, graph)["missingInNeo4j"] == [[FIRST, SECOND], [FIRST, THIRD]]
+    assert resync(db, graph) == {"merged": 2, "pruned": 0}
+    assert not any(friend_differences(db, graph).values())
+    with TestClient(app) as http:
+        assert http.get(f"/users/{FIRST}/friends").json() == [SECOND, THIRD]
+        assert http.delete(f"/users/{THIRD}").status_code == 204
+    assert db.friendships.count_documents({}) == 1

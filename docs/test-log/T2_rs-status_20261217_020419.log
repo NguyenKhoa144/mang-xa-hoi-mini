@@ -1,0 +1,21 @@
+# T2 — rs.status() | 2026-12-17 02:04:19 +0000 | MODE=dev
+
+## cfgRS (hỏi qua n1-cfg:27019)
+Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+
+[FAIL] cfgRS không đạt 1 PRIMARY + 2 SECONDARY
+
+## rsA (hỏi qua n1-rsa:27018)
+Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+
+[FAIL] rsA không đạt 1 PRIMARY + 2 SECONDARY
+
+## rsB (hỏi qua n1-rsb:27020)
+Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+
+[FAIL] rsB không đạt 1 PRIMARY + 2 SECONDARY
+
+## rs.status() đầy đủ của rsA (lưu cho báo cáo)
+Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+
+KẾT QUẢ T2: CHƯA ĐẠT

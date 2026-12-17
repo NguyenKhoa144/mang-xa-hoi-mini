@@ -79,6 +79,9 @@ lx 1 mongos 27017 --auth "
   d.posts.createIndex({authorId:1, createdAt:-1}, {name:'ix_author_created'});
   sh.shardCollection('$DB.comments', {postId:'hashed'});
   d.comments.createIndex({postId:1, createdAt:1}, {name:'ix_post_created'});
+  // friendships: nguồn gốc quan hệ bạn bè (_id = 'nhỏ-lớn'), Neo4j dựng lại từ đây
+  d.friendships.createIndex({low:1}, {name:'ix_low'});
+  d.friendships.createIndex({high:1}, {name:'ix_high'});
   if (!d.getSiblingDB('admin').getUser('$MONGO_APP_USER')) {
     d.getSiblingDB('admin').createUser({user:'$MONGO_APP_USER', pwd:'$MONGO_APP_PASSWORD', roles:[{role:'readWrite', db:'$DB'}]});
     print('   tạo user ứng dụng $MONGO_APP_USER (readWrite $DB)');

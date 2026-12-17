@@ -53,3 +53,22 @@ SET u.username = r.username, u.mongoId = r.mongoId
 DELETE_USER = "MATCH (u:User {mongoId: $mongo_id}) DETACH DELETE u"
 PRUNE_USERS = "MATCH (u:User) WHERE u.userId IN $ids DETACH DELETE u"
 SYNC_INDEX = "CREATE INDEX user_mongoId IF NOT EXISTS FOR (u:User) ON (u.mongoId)"
+
+SYNC_FRIENDS = """
+UNWIND $rows AS r
+MATCH (a:User {userId: r.low}), (b:User {userId: r.high})
+MERGE (a)-[f:FRIEND]-(b)
+ON CREATE SET f.since = r.since
+RETURN count(f) AS n
+"""
+
+GRAPH_FRIENDS = """
+MATCH (a:User)-[:FRIEND]-(b:User) WHERE a.userId < b.userId
+RETURN DISTINCT a.userId AS low, b.userId AS high
+"""
+
+DELETE_FRIENDS = """
+UNWIND $rows AS r
+MATCH (a:User {userId: r.low})-[f:FRIEND]-(b:User {userId: r.high})
+DELETE f
+"""

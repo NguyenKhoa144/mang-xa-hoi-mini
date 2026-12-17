@@ -40,6 +40,19 @@ python -m sync.sync_service
 
 `check_consistency` thoát mã 1 khi `userId` hoặc `username` lệch. `resync_users` lấy MongoDB làm nguồn gốc và xoá node User cùng các cạnh của user vắng mặt trong MongoDB. Các quan hệ giữa những user vẫn tồn tại được giữ lại. Nếu mất dữ liệu Neo4j, khôi phục quan hệ từ bản sao lưu hoặc CSV của nhóm.
 
+## Quan hệ bạn bè: MongoDB là nguồn gốc
+
+`PUT /users/{user_id}/friends/{other_id}` ghi cặp bạn vào collection `friendships` của MongoDB (`_id` = `"nhỏ-lớn"`, `w:"majority"`, 3 bản sao) rồi mới tạo cạnh `FRIEND` trong Neo4j. Xoá hồ sơ thì xoá luôn các cặp bạn của người đó. Neo4j vì vậy chỉ là bản chiếu để truy vấn đồ thị: mất dữ liệu Neo4j thì dựng lại hoàn toàn từ MongoDB.
+
+```bash
+python -m sync.resync_users                                         # User
+python -m sync.resync_friends                                       # FRIEND từ friendships
+python -m sync.resync_friends --import-csv seed/out/S-42/friendships.csv   # lần đầu, đưa cặp bạn của bộ seed vào MongoDB
+python -m sync.resync_friends --prune                               # xoá cạnh Neo4j không có trong MongoDB
+```
+
+`resync_friends` in số cạnh còn thiếu/thừa và thoát mã 1 nếu còn thiếu. Kiểm thử T10 trong `tests/test_tv2.py` xoá sạch Neo4j rồi dựng lại.
+
 ## Kiểm thử và đo bảng tin
 
 Dùng cụm thử riêng có sẵn sharding và Neo4j trống. Test sẽ ghi và dọn dữ liệu mẫu, đồng thời thực sự dừng và khởi động lại worker.

@@ -65,3 +65,13 @@ Lệnh cần Docker cục bộ để tạo MongoDB độc lập tạm thời cho
 | C | _id = 1 | mongos hỏi cả hai shard |
 
 So sánh trung vị và p95 tính bằng mili giây trên 30 lượt đo sau 5 lượt làm nóng. Ghi lại vị trí máy khách, cấu hình máy, loại mạng và phiên bản máy chủ. B thêm một điều kiện lọc. Chi phí mạng, bộ nhớ đệm và kế hoạch truy vấn đều có thể ảnh hưởng kết quả. Phép đo này chỉ phản ánh một truy vấn MongoDB.
+
+## Độ trễ API ghép hai CSDL và ghi theo write concern
+
+Khi API đang chạy trên cụm đã nạp S-42:
+
+```bash
+python scripts/cluster/python_env.py benchmark/do_tich_hop.py
+```
+
+Kết quả nằm trong `benchmark/results/tich-hop-…/summary.csv`. Kết quả đã đo trên cụm dev: [docs/ket-qua/dev-s42](ket-qua/dev-s42/README.md).

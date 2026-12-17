@@ -29,6 +29,7 @@
 | `users` | không shard (nằm ở primary shard) | ít bản ghi, cần index unique `username`, `userId` |
 | `posts` | `{ authorId: "hashed" }` | rải đều bài viết; truy vấn tường của 1 người là targeted |
 | `comments` | `{ postId: "hashed" }` | bình luận của 1 bài nằm cùng 1 shard |
+| `friendships` | không shard | nguồn gốc quan hệ bạn bè; index `low`, `high` |
 
 - Khoá liên kết chung giữa MongoDB và Neo4j: `userId` (int, bắt đầu từ 1).
 - Ghi với `writeConcern: { w: "majority" }` (đặt mặc định cho cụm bằng `setDefaultRWConcern`).
@@ -43,7 +44,8 @@
 
 ## 3.5. Quyết định kỹ thuật và đánh đổi
 
-- **Neo4j chỉ 1 nút** (bản Community không có cluster): M1 hỏng thì mất chức năng đồ thị; nạp lại User từ MongoDB và FRIEND từ CSV bằng `seed/load_neo4j.py`. Giữ CSV hoặc bộ sinh đúng phiên bản và seed. MERGE theo lô cập nhật hoặc thêm dữ liệu, không tự xóa cạnh thừa.
+- **MongoDB là nguồn gốc của cả hồ sơ lẫn quan hệ bạn bè** (collection `friendships`, không shard, `_id` = `"nhỏ-lớn"`). Neo4j là bản chiếu phục vụ truy vấn đồ thị, đồng bộ User qua Change Stream và dựng lại FRIEND bằng `sync/resync_friends.py`.
+- **Neo4j chỉ 1 nút** (bản Community không có cluster): M1 hỏng thì tạm mất chức năng đồ thị (API trả 503), MongoDB vẫn ghi; dữ liệu không mất vì dựng lại được toàn bộ từ MongoDB (`sync.resync_users` + `sync.resync_friends`).
 - **3 máy là mức tối thiểu**: chịu được hỏng đúng 1 máy; hỏng 2 máy thì mọi RS mất đa số, cụm chỉ còn đọc (nếu cho phép đọc secondary) hoặc ngừng.
 - **Dev không bật xác thực** để dựng nhanh; cụm 3 máy (GĐ5) bật keyFile nội bộ + user `admin` (root) và `app` (readWrite socialdb), mật khẩu trong `docker/cluster.env`.
 - **Thành viên ở node1 có priority 2** để PRIMARY nằm ở node1 khi đủ 3 máy (dễ quản trị); mất node1 thì node2/node3 tự bầu PRIMARY mới (đo được ~2 giây).

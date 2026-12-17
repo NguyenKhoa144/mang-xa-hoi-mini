@@ -70,6 +70,10 @@ async def mongo_error(request, exc):
     return JSONResponse(status_code=503, content={"detail": "MongoDB tạm thời không khả dụng"})
 
 
+def friendship_id(low, high):
+    return f"{low}-{high}"
+
+
 def profile(db, user_id):
     user = db.users.find_one({"userId": user_id}, USER_FIELDS)
     if user is None:
@@ -144,6 +148,8 @@ def update_user(user_id: UserId, body: Profile, db: DB):
 def delete_user(user_id: UserId, db: DB):
     if not db.users.delete_one({"userId": user_id}).deleted_count:
         raise HTTPException(404, "Không tìm thấy người dùng")
+    # Neo4j xoá node và cạnh qua dịch vụ đồng bộ; phía MongoDB xoá quan hệ ngay tại đây.
+    db.friendships.delete_many({"$or": [{"low": user_id}, {"high": user_id}]})
     return Response(status_code=204)
 
 
@@ -181,6 +187,15 @@ def add_friend(user_id: UserId, other_id: UserId, db: DB, graph: Graph):
     profile(db, user_id)
     profile(db, other_id)
     low, high = sorted((user_id, other_id))
+    if any(not cypher(graph, queries.USER_EXISTS, user_id=uid) for uid in (low, high)):
+        raise HTTPException(409, "Hồ sơ chưa đồng bộ sang Neo4j")
+    # MongoDB (w:majority, 3 bản sao) là nguồn gốc của quan hệ; Neo4j là bản chiếu để truy vấn đồ thị.
+    # Nếu Neo4j lỗi sau bước này, `python -m sync.resync_friends` dựng lại cạnh còn thiếu.
+    db.friendships.update_one(
+        {"_id": friendship_id(low, high)},
+        {"$setOnInsert": {"low": low, "high": high, "since": datetime.now(UTC)}},
+        upsert=True,
+    )
     if not cypher(graph, queries.ADD_FRIEND, write=True, low=low, high=high):
         raise HTTPException(409, "Hồ sơ chưa đồng bộ sang Neo4j")
     return {"userId": user_id, "friendId": other_id}
