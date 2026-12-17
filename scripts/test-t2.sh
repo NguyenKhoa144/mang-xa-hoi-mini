@@ -2,7 +2,7 @@
 # T2 — Mỗi replica set (cfgRS, rsA, rsB) có đúng 1 PRIMARY + 2 SECONDARY.
 # Lưu toàn bộ rs.status() vào docs/test-log/.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 MODE="${MODE:-dev}"
 COMPOSE="docker compose -f docker/compose.${MODE}.yml --env-file ${ENV_FILE:-.env}"
 TS=$(date '+%Y%m%d_%H%M%S')

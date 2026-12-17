@@ -58,15 +58,16 @@ Mẹo tránh đổi IP: đặt IP tĩnh/DHCP reservation trên router, hoặc d�
 
 ## Máy Windows
 
-Các script là bash: trên Windows dùng **WSL2** (Ubuntu) + Docker Desktop bật "Use the WSL 2 based engine", clone repo trong WSL
-và chạy lệnh trong terminal WSL. Git Bash cũng chạy được phần lớn, nhưng WSL2 ít lỗi hơn.
-Tường lửa Windows: cho phép Docker Desktop Backend nhận kết nối mạng Private, cổng 27017–27020.
+Chạy trong WSL2 (Ubuntu) + Docker Desktop dùng WSL 2 engine; clone repo trong `~` của WSL, không trong `/mnt/c`.
+IP gửi cho node1 là IP Wi-Fi của Windows. Mở tường lửa cổng 27017–27020 cho mạng Private.
+Các bước chi tiết: [huong-dan-TV2-TV3.md — Máy Windows](huong-dan-TV2-TV3.md#máy-windows-làm-1-lần-20-phút).
 
 ## Sự cố thường gặp
 
 | Hiện tượng | Nguyên nhân / cách xử lý |
 |---|---|
-| `init.sh` báo `node1 không tới được nodeX:port` | máy kia chưa `up.sh`, sai IP, tường lửa chặn, khác mạng |
+| `init.sh` báo `node1 không tới được nodeX:port` | máy kia chưa `up.sh`, sai IP, tường lửa chặn, khác mạng; wifi chặn máy thấy nhau → dùng hotspot điện thoại |
+| `$'\r': command not found` (Windows) | file bị CRLF: clone lại trong WSL, xem hướng dẫn Windows |
 | mongod thoát ngay, log `permissions on keyfile are too open` / `Unable to acquire keyfile` | thiếu `docker/secrets/keyfile` hoặc 3 máy dùng keyfile khác nhau |
 | `Authentication failed` | mật khẩu trong `cluster.env` khác giữa các máy |
 | T2 chỉ còn 2 thành viên | một máy tắt/ngủ — cụm vẫn chạy (đa số 2/3), bật lại máy là tự bắt kịp |

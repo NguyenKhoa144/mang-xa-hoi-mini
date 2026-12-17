@@ -8,6 +8,8 @@ cd "$(dirname "$0")/.."
 MODE="${MODE:-dev}"
 COMPOSE="docker compose -f docker/compose.${MODE}.yml --env-file ${ENV_FILE:-.env}"
 DB="${MONGO_DB:-socialdb}"
+# file .env do người dùng tạo, shellcheck không đọc trước được
+# shellcheck disable=SC1090,SC1091
 if [ -f "${ENV_FILE:-.env}" ]; then set -a; . "${ENV_FILE:-.env}"; set +a; DB="${MONGO_DB:-socialdb}"; fi
 
 if [ "$MODE" = "lite" ]; then NODES="1"; else NODES="1 2 3"; fi

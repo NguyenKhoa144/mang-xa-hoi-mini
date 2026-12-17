@@ -1,0 +1,10 @@
+# Giữ xuống dòng kiểu Unix (LF) cho mọi file văn bản, kể cả khi clone trên Windows.
+# Script .sh mang CRLF sẽ lỗi "$'\r': command not found" khi chạy trong WSL/Git Bash.
+* text=auto eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.py text eol=lf
+*.cypher text eol=lf
+*.example text eol=lf
+*.png binary
+*.pdf binary

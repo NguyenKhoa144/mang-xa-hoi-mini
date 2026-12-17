@@ -1,10 +1,16 @@
+# shellcheck shell=bash
 # Hàm dùng chung cho scripts/cluster/*.sh (source, không chạy trực tiếp).
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CLUSTER_ENV="${CLUSTER_ENV:-$ROOT/docker/cluster.env}"
 [ -f "$CLUSTER_ENV" ] || { echo "!! Chưa có $CLUSTER_ENV -> cp docker/cluster.env.example docker/cluster.env" >&2; exit 1; }
-set -a; . "$CLUSTER_ENV"; set +a
+# file cấu hình do người dùng tạo, shellcheck không đọc trước được
+set -a
+# shellcheck disable=SC1090,SC1091
+. "$CLUSTER_ENV"
+set +a
 MONGO_IMAGE="${MONGO_IMAGE:-mongo:8.0}"
-TS=$(date '+%Y%m%d_%H%M%S')
+TS=$(date '+%Y%m%d_%H%M%S')   # dùng trong các script source file này
+export TS
 mkdir -p "$ROOT/docs/test-log"
 
 port() { local v="NODE$1_$2_PORT"; echo "${!v}"; }        # port 2 RSA -> 27118 (chế độ A)
