@@ -86,4 +86,6 @@ Mọi script khởi tạo đều chạy lại được: bước nào đã làm t
 
 Nhánh `feat/infra-...`, `fix/...`, `docs/...`; commit `feat:`/`fix:`/`docs:`/`test:`/`chore:`; PR nhỏ có cách kiểm tra.
 Không commit `.env`, `docker/cluster.env`, `docker/secrets/*`, mật khẩu, IP riêng, dữ liệu sinh ra.
-Các truy vấn Cypher của API nằm trong `app/minisocial.py`; `scripts/neo4j/` chỉ chứa lược đồ và đồ thị mẫu kiểm tra.
+Cypher của API đọc (bảng tin, gợi ý) nằm trong `app/minisocial.py`; Cypher của API đầy đủ (TV2) nằm trong `app/cypher/queries.py`; `scripts/neo4j/` chỉ chứa lược đồ và đồ thị mẫu kiểm tra.
+
+Chạy FastAPI đầy đủ (`app.main`), dịch vụ đồng bộ và pytest T7–T9 theo [hướng dẫn backend TV2](docs/backend-tv2.md).
