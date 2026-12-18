@@ -1,6 +1,10 @@
 "use strict";
 const $ = selector => document.querySelector(selector);
 const paths = {
+  plus: "M12 4V20M4 12H20", close: "M5 5 19 19M19 5 5 19",
+  edit: "m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1Z M14 6l4 4",
+  add: "M13 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0M2 20v-1a7 5 0 0 1 14 0v1M19 8v6M16 11h6",
+  send: "M3 4l18 8-18 8 3-8-3-8Z M6 12h14",
   home: "M3 10 12 3 21 10V21H15V14H9V21H3Z",
   user: "M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0M4 21v-1a8 6 0 0 1 16 0v1",
   people: "M13 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0M2 20v-1a7 5 0 0 1 14 0v1M16 3a4 4 0 0 1 0 8M18 14q4 1 4 6",
@@ -74,99 +78,236 @@ const user = id => "user" + String(id).padStart(6, "0");
 const when = value => new Date(value).toLocaleString("vi-VN", {
   day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"
 });
-const state = {uid:1, mode:"feed", feed:null, friends:null, expanded:false, calls:[], seq:0};
+const state = {uid:1, mode:"feed", profile:null, expanded:false, calls:[], seq:0};
+const account = $("#account"), dialog = $("#edit"), editor = $("#editor");
+const titles = {feed:"Bảng tin bạn bè", wall:"Trang cá nhân", network:"Kết nối", saved:"Bài viết đã lưu", query:"Truy vấn gần đây"};
+const validId = id => Number.isSafeInteger(id) && id > 0;
+const profilePath = () => "/users/" + state.uid;
 let saved = [], noticeTimer;
 
 function notify(msg) {
   $("#notice").textContent = msg;
   $("#notice").hidden = false;
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => $("#notice").hidden = true, 2200);
+  noticeTimer = setTimeout(() => $("#notice").hidden = true, 3200);
 }
 
 function readSaved() {
   try {
     const data = JSON.parse(localStorage.getItem("nhipcau-" + state.uid));
-    return Array.isArray(data) ? data.filter(item => Number.isSafeInteger(item?.postId)) : [];
+    if (!Array.isArray(data)) return [];
+    return data.filter(p => validId(p?.authorId) && (validId(p.postId) ||
+      (typeof p.postId === "string" && /^[a-zA-Z0-9_-]+$/.test(p.postId))));
   } catch { return []; }
 }
 
+function isSaved(post) {
+  return saved.some(x => String(x.postId) === String(post.postId));
+}
+
 function bookmark(post, b) {
-  const active = saved.some(x => x.postId === post.postId);
-  const next = active ? saved.filter(x => x.postId !== post.postId) : [post, ...saved];
+  const active = isSaved(post);
+  const next = active ? saved.filter(x => String(x.postId) !== String(post.postId)) : [post, ...saved];
   try {
     localStorage.setItem("nhipcau-" + state.uid, JSON.stringify(next));
   } catch { return notify("Trình duyệt không thể lưu bài viết."); }
   saved = next;
   markButton(post, b);
-  if (state.mode === "saved") render();
+  if (state.mode === "saved") renderSaved();
   notify(active ? "Đã bỏ lưu bài viết" : "Đã lưu trên trình duyệt này");
 }
 
 function markButton(post, b) {
-  const active = saved.some(x => x.postId === post.postId);
+  const active = isSaved(post);
   b.setAttribute("aria-pressed", String(active));
   b.title = active ? "Bỏ lưu bài viết" : "Lưu bài viết";
   b.setAttribute("aria-label", b.title);
 }
 
-async function request(path, seq) {
-  const start = performance.now();
+async function request(path, method = "GET", body) {
+  const seq = state.seq, start = performance.now();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
-  const call = {path, status:"Đang tải"};
+  const call = {path, method};
+  const options = {method, signal:controller.signal, cache:"no-store"};
+  if (body) {
+    options.headers = {"Content-Type":"application/json"};
+    options.body = JSON.stringify(body);
+  }
   try {
-    const res = await fetch(path, {signal:controller.signal, cache:"no-store"});
+    const res = await fetch(path, options);
     call.status = "HTTP " + res.status;
-    call.data = await res.json();
+    call.data = res.status === 204 ? null : await res.json();
     if (!res.ok) {
-      const detail = call.data.detail;
-      return {error:typeof detail === "string" ? detail : "Không thể tải dữ liệu. " + call.status};
+      const detail = call.data?.detail;
+      return {error:typeof detail === "string" ? detail : "Kiểm tra thông tin vừa nhập. " + call.status};
     }
-    if (!Array.isArray(call.data.items)) return {error:"Dữ liệu trả về không đúng định dạng."};
-    return call.data;
+    return {data:call.data};
   } catch {
     call.status = controller.signal.aborted ? "Quá thời gian chờ" : "Không đọc được phản hồi";
-    return {error:call.status + ". Hãy kiểm tra máy chủ rồi thử lại."};
+    return {error:call.status + (method === "GET" ? ". Kiểm tra máy chủ." : ". Kiểm tra dữ liệu trước khi gửi lại.")};
   } finally {
     clearTimeout(timeout);
     call.ms = Math.round(performance.now() - start);
     if (seq === state.seq) {
       state.calls.unshift(call);
-      state.calls.length = Math.min(10,state.calls.length);
-      if (state.mode === "query") render();
+      state.calls.length = Math.min(15, state.calls.length);
+      if (state.mode === "query") queries();
     }
   }
 }
 
-function message(data, empty) {
-  return el("p", "empty " + (data?.error ? "error" : ""),
-    !data ? "Đang tải…" : data.error || empty);
+function info(text, error = false) {
+  return el("p", "empty" + (error ? " error" : ""), text);
 }
 
 function identity(name, detail) {
-  const div = el("div");
+  const div = el("div", "identity");
   div.append(el("div", "name", name), el("div", "meta", detail));
   return div;
 }
 
+function field(label, type, value = "") {
+  const wrap = el("label", "field", label);
+  const input = el(type === "textarea" ? "textarea" : "input");
+  if (type !== "textarea") input.type = type;
+  if (type === "number") {
+    input.min = "1";
+    input.max = String(Number.MAX_SAFE_INTEGER);
+  } else {
+    input.maxLength = type === "textarea" ? 10000 : 80;
+  }
+  input.required = true;
+  input.value = value;
+  wrap.append(input);
+  return wrap;
+}
+
+// Một biểu mẫu dùng chung. Chỉ ghi dữ liệu sau khi người dùng nhấn nút xác nhận.
+function edit(title, hint, fields, label, save, danger = false) {
+  $("#editTitle").textContent = title;
+  $("#editHint").textContent = hint;
+  $("#fields").replaceChildren(...fields);
+  const submit = $("#submitEdit"), failure = $("#failure");
+  failure.hidden = true;
+  submit.textContent = label;
+  submit.classList.toggle("danger", danger);
+  const busy = value => {
+    for (const control of editor.elements) control.disabled = value;
+  };
+  editor.onsubmit = async e => {
+    e.preventDefault();
+    const values = fields.map(wrap => {
+      const input = wrap.lastChild;
+      return input.type === "number" ? input.valueAsNumber : input.value.trim();
+    });
+    let error = values.includes("") ? "Nội dung không được để trống." : "";
+    if (!error) {
+      busy(true);
+      try { error = await save(...values); }
+      finally { busy(false); }
+    }
+    if (!error) return dialog.close();
+    failure.textContent = error;
+    failure.hidden = false;
+  };
+  dialog.showModal();
+  fields[0].lastChild.focus();
+}
+$("#cancel").onclick = $("#closeEdit").onclick = () => dialog.close();
+dialog.oncancel = e => { if ($("#submitEdit").disabled) e.preventDefault(); };
+
+$("#createUser").onclick = () => edit("Tạo hồ sơ",
+  "Chọn một ID mới, chưa từng được sử dụng trong cơ sở dữ liệu.",
+  [field("ID người dùng", "number"), field("Tên hiển thị", "text")], "Tạo hồ sơ", async (id, username) => {
+    const result = await request("/users/" + id, "POST", {username});
+    if (result.error) return result.error;
+    load(id, "wall");
+    notify("Đã tạo hồ sơ. Kết bạn sau khi Neo4j đồng bộ.");
+  });
+
+function rename() {
+  edit("Sửa hồ sơ", "ID " + state.uid, [field("Tên hiển thị", "text", state.profile.username)],
+    "Lưu thay đổi", async username => {
+      const result = await request(profilePath(), "PATCH", {username});
+      if (result.error) return result.error;
+      load();
+      notify("Đã cập nhật tên hiển thị.");
+    });
+}
+
+function removeUser() {
+  edit("Xóa hồ sơ", "Thao tác này xóa hồ sơ và các quan hệ bạn bè của " + state.profile.username +
+    ". Bài viết và bình luận vẫn được giữ lại. Không thể hoàn tác.",
+    [field("Nhập lại ID " + state.uid + " để xác nhận", "number")], "Xóa hồ sơ", async id => {
+      if (id !== state.uid) return "ID xác nhận chưa đúng.";
+      const result = await request(profilePath(), "DELETE");
+      if (result.error) return result.error;
+      try { localStorage.removeItem("nhipcau-" + id); } catch {}
+      load(id === 1 ? 2 : 1, "feed");
+      notify("Đã xóa hồ sơ " + id + ".");
+    }, true);
+}
+
+function writePost() {
+  edit("Đăng bài", "Tác giả · " + state.profile.username + " · ID " + state.uid,
+    [field("Nội dung bài viết", "textarea")], "Đăng bài", async content => {
+      const result = await request("/posts", "POST", {authorId:state.uid, content});
+      if (result.error) return result.error;
+      load(state.uid, "wall");
+      notify("Đã đăng lên trang cá nhân.");
+    });
+}
+
+function renderAccount() {
+  account.replaceChildren();
+  account.hidden = !state.profile || !["feed","wall","network"].includes(state.mode);
+  if (account.hidden) return;
+  account.append(avatar(state.uid,42), identity(state.profile.username, "ID " + state.uid));
+  if (state.mode === "wall") {
+    const controls = el("div","buttons");
+    controls.append(button("secondary","Sửa tên",rename,"edit"), button("remove","Xóa hồ sơ",removeUser));
+    account.append(controls);
+  }
+  if (state.mode !== "network") account.append(button("primary","Đăng bài",writePost,"edit"));
+}
+
+function addFriend(other) {
+  if (other === state.uid) return notify("Hãy chọn ID khác với ID hiện tại.");
+  edit("Kết bạn", "Tạo quan hệ bạn bè cho " + state.profile.username + " (ID " + state.uid + ").",
+    [field("ID người muốn kết bạn", "number", other)], "Kết bạn", async id => {
+      const result = await request(profilePath() + "/friends/" + id, "PUT");
+      if (result.error) return result.error;
+      load();
+      notify("Đã kết nối với ID " + id + ".");
+    });
+}
+
 function renderPeople() {
-  const data = state.friends;
+  const result = state.suggestions;
   people.replaceChildren();
   people.classList.toggle("expanded", state.expanded);
-  more.hidden = !data?.items || data.items.length <= 5;
-  if (!data?.items?.length) {
-    people.append(message(data, "Chưa có gợi ý mới."));
+  more.hidden = !(result?.data?.length > 5);
+  if (!result?.data?.length) {
+    people.append(info(!result ? "Đang tải…" : result.error || "Chưa có gợi ý mới.", !!result?.error));
     return;
   }
-  for (const item of data.items.slice(0, state.expanded ? 20 : 5)) {
-    const b = button("person", "", () => load(item.userId, true));
+  for (const item of result.data.slice(0, state.expanded ? 20 : 5)) {
+    const b = button("person", "", () => load(item.userId, "feed"));
     b.title = "Xem bảng tin của " + item.username;
-    b.setAttribute("aria-label", b.title + ", " + item.mutual + " bạn chung");
+    b.setAttribute("aria-label", b.title + ", " + item.mutualFriends + " bạn chung");
     const arrow = el("span", "circle");
     arrow.append(icon("next", 17));
-    b.append(avatar(item.userId,44), identity(item.username, item.mutual + " bạn chung"), arrow);
-    people.append(b);
+    b.append(avatar(item.userId,44), identity(item.username, item.mutualFriends + " bạn chung"), arrow);
+    const line = el("div", "candidate");
+    line.append(b);
+    if (state.profile) {
+      const invite = button("invite", "", () => addFriend(item.userId), "add");
+      invite.title = "Kết bạn với " + item.username + " · ID " + item.userId;
+      invite.setAttribute("aria-label", invite.title);
+      line.append(invite);
+    }
+    people.append(line);
   }
   more.textContent = state.expanded ? "Thu gọn" : "Xem thêm gợi ý";
   more.append(icon(state.expanded ? "up" : "down", 16));
@@ -174,60 +315,159 @@ function renderPeople() {
 }
 more.onclick = () => {state.expanded = !state.expanded; renderPeople();};
 
+function commentRow(row) {
+  const div = el("div","comment");
+  const text = identity(row.authorName || user(row.authorId), when(row.createdAt));
+  text.append(el("p", "", row.content));
+  div.append(avatar(row.authorId,34), text);
+  return div;
+}
+
 async function comments(post, box, b) {
   box.hidden = !box.hidden;
   b.setAttribute("aria-expanded", String(!box.hidden));
   if (box.hidden || box.dataset.done) return;
-  box.replaceChildren(message(null));
-  const data = await request("/posts/" + post.postId + "/comments?limit=20", state.seq);
-  if (data.items) box.dataset.done = "1";
-  box.replaceChildren();
-  if (!data.items?.length) {
-    box.append(message(data,"Chưa có bình luận."));
-    return;
+  const url = "/posts/" + encodeURIComponent(post.postId) + "/comments";
+  const seq = state.seq;
+  box.dataset.done = "1";
+  box.replaceChildren(info("Đang tải…"));
+  const result = await request(url + "?limit=20");
+  if (seq !== state.seq) return;
+  if (result.error) {
+    delete box.dataset.done;
+    return box.replaceChildren(info(result.error, true));
   }
-  if (data.items.length === 20) box.append(el("p","meta","Hiển thị 20 bình luận đầu tiên"));
-  data.items.forEach(row => {
-    const div = el("div","comment");
-    const text = identity(user(row.authorId), when(row.createdAt));
-    text.append(el("p", "", row.content));
-    div.append(avatar(row.authorId,34), text);
-    box.append(div);
-  });
+  const list = el("div");
+  box.replaceChildren(list);
+  if (!result.data.length) list.append(info("Chưa có bình luận."));
+  if (result.data.length === 20) list.append(el("p","meta","Hiển thị 20 bình luận đầu tiên"));
+  result.data.forEach(row => list.append(commentRow(row)));
+  if (!state.profile) return;
+  const form = el("form","reply"), input = el("input");
+  input.placeholder = "Bình luận với tên " + state.profile.username;
+  input.setAttribute("aria-label", input.placeholder);
+  input.maxLength = 10000;
+  input.required = true;
+  const send = el("button","primary","Gửi");
+  send.append(icon("send",16));
+  form.append(input, send);
+  box.append(form);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const content = input.value.trim();
+    if (!content || send.disabled) return;
+    input.disabled = send.disabled = true;
+    const response = await request(url, "POST", {authorId:state.uid, content});
+    input.disabled = send.disabled = false;
+    if (seq !== state.seq) return;
+    if (response.error) return notify(response.error);
+    list.querySelector(".empty")?.remove();
+    list.append(commentRow(response.data));
+    input.value = "";
+    input.focus();
+  };
 }
 
 function card(post) {
   const article = el("article", "panel post");
   const author = el("div","author");
+  const name = post.authorName || user(post.authorId);
   const save = button("book", "", () => bookmark(post,save), "save");
   markButton(post,save);
-  author.append(avatar(post.authorId), identity(user(post.authorId),when(post.createdAt)),save);
+  author.append(avatar(post.authorId), identity(name,when(post.createdAt)),save);
   const actions = el("div","actions");
   const box = el("div");
   box.hidden = true;
   const toggle = button("", "Bình luận", () => comments(post,box,toggle), "chat");
   toggle.setAttribute("aria-expanded","false");
-  const visit = button("view","Xem bảng tin", () => load(post.authorId,true));
-  visit.title = "Xem bảng tin của " + user(post.authorId);
+  const visit = button("view","Xem bảng tin", () => load(post.authorId,"feed"));
+  visit.title = "Xem bảng tin của " + name;
   visit.append(icon("next",16));
-  actions.append(toggle,visit);
+  actions.append(toggle);
+  if (name !== "Người dùng đã xoá") actions.append(visit);
   article.append(author,el("p","message",post.content),actions,box);
   return article;
 }
 
+function renderPosts(result, empty) {
+  if (result.data?.length) return stream.replaceChildren(...result.data.map(card));
+  const box = info(result.error || empty, !!result.error);
+  box.classList.add("panel");
+  stream.replaceChildren(box);
+}
+
+function renderSaved() {
+  renderPosts({data:saved}, "Bấm biểu tượng đánh dấu trên bài viết để lưu vào trình duyệt này.");
+}
+
+function network(friends, ranking) {
+  const seq = state.seq;
+  const tools = el("section","panel block");
+  const target = field("ID người muốn kết nối", "number");
+  const input = target.lastChild;
+  const form = el("form", "lookup");
+  const outcome = el("p","outcome");
+  outcome.setAttribute("role", "status");
+  const find = el("button","secondary","Tìm đường đi");
+  const add = button("primary","Kết bạn", () => {
+    if (!input.reportValidity()) return;
+    addFriend(input.valueAsNumber);
+  }, "add");
+  add.disabled = !state.profile;
+  form.append(target, find, add);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const other = input.valueAsNumber;
+    find.disabled = true;
+    outcome.textContent = "Đang tìm…";
+    const result = await request(profilePath() + "/path/" + other);
+    if (seq !== state.seq) return;
+    find.disabled = false;
+    outcome.textContent = result.error || result.data.path.join(" → ") + "  ·  " + result.data.distance + " bước";
+  };
+  tools.append(el("h3","","Khám phá mối quan hệ"),form,outcome);
+  const group = el("section","panel block");
+  group.append(el("h3","","Bạn bè của ID " + state.uid));
+  const chips = el("div","chips");
+  if (!friends.data?.length) chips.append(info(friends.error || "Chưa có bạn bè.", !!friends.error));
+  for (const id of friends.data || []) {
+    chips.append(button("chip","ID " + id, () => load(id,"feed")));
+  }
+  group.append(chips);
+  if (friends.data?.length === 100) group.append(el("p","meta","Hiển thị 100 ID đầu tiên."));
+  const top = el("section","panel block");
+  top.append(el("h3","","Người có nhiều bạn nhất"));
+  if (!ranking.data?.length) top.append(info(ranking.error || "Chưa có dữ liệu.", !!ranking.error));
+  for (const [i, row] of (ranking.data || []).entries()) {
+    const link = button("rank","",() => load(row.userId,"feed"));
+    link.append(el("span","meta",i+1), avatar(row.userId,32), el("span","","ID " + row.userId),
+      el("span","count", row.friendCount + " bạn"),icon("next",16));
+    top.append(link);
+  }
+  stream.replaceChildren(tools,group,top);
+}
+
 function queries() {
-  stream.append(el("p","panel empty","Thời gian hiển thị bao gồm cả mạng và xử lý phản hồi. Chỉ lưu 10 yêu cầu gần nhất của lượt xem này."));
+  const states = {disabled:"Đã tắt trong ứng dụng này", starting:"Đang khởi động", watching:"Đang theo dõi",
+    retrying:"Đang kết nối lại", error:"Đã dừng do lỗi. Kiểm tra terminal."};
+  const summary = el("section","panel block");
+  summary.append(el("h3","","Đồng bộ hồ sơ"),
+    el("p","outcome", states[state.sync?.data?.status] || state.sync?.error || "Đang kiểm tra…"),
+    el("p","meta","15 yêu cầu gần nhất của ID đang xem. Thời gian bao gồm mạng và xử lý phản hồi."));
+  stream.replaceChildren(summary);
   for (const call of state.calls) {
     const panel = el("section","panel query");
     const line = el("div","infoLine");
-    line.append(el("code","","GET " + call.path),el("span","meta",call.status + " · " + call.ms + " ms"));
-    const info = call.path.startsWith("/feed") ?
-      "Neo4j tìm bạn trực tiếp. MongoDB lấy bài theo authorId và sắp xếp từ mới đến cũ." :
-      call.path.startsWith("/suggestions") ?
-      "Neo4j đếm bạn chung ở bậc hai. MongoDB bổ sung username theo userId." :
-      "MongoDB lọc bình luận bằng khóa phân mảnh postId.";
-    panel.append(line,el("p","",info));
-    if (call.data) {
+    line.append(el("code","",call.method + " " + call.path),el("span","meta",call.status + " · " + call.ms + " ms"));
+    panel.append(line);
+    if (call.path.includes("/feed")) {
+      panel.append(el("p","","Neo4j tìm bạn trực tiếp. MongoDB lấy bài mới nhất và tên tác giả."));
+    } else if (call.path.includes("/suggestions")) {
+      panel.append(el("p","","Neo4j đếm bạn chung. MongoDB bổ sung tên người dùng."));
+    } else if (call.path.includes("/comments")) {
+      panel.append(el("p","","MongoDB dùng postId để định tuyến bình luận."));
+    }
+    if (call.data != null) {
       const detail = el("details");
       detail.append(el("summary","","Xem phản hồi JSON"), el("pre","",JSON.stringify(call.data,null,2)));
       panel.append(detail);
@@ -236,60 +476,59 @@ function queries() {
   }
 }
 
-function render() {
-  document.body.dataset.mode = state.mode;
+async function load(id = state.uid, mode = state.mode) {
+  if (!validId(id)) return notify("Vui lòng nhập ID là số nguyên dương hợp lệ.");
+  const seq = ++state.seq;
+  document.querySelector("aside").hidden = !["feed","wall","network"].includes(mode);
+  if (id !== state.uid) state.calls = [];
+  if (id !== state.uid || mode !== state.mode) window.scrollTo(0,0);
+  state.uid = id;
+  state.mode = mode;
+  state.expanded = false;
+  saved = readSaved();
+  $("#uid").value = id;
+  document.body.dataset.mode = mode;
   document.querySelectorAll("[data-tab]").forEach(b => {
-    if (state.mode === b.dataset.tab) b.setAttribute("aria-current","page");
+    if (mode === b.dataset.tab) b.setAttribute("aria-current","page");
     else b.removeAttribute("aria-current");
   });
-  $("#title").textContent = {feed:"Bảng tin bạn bè",saved:"Bài viết đã lưu",query:"Truy vấn gần đây"}[state.mode];
-  $("#limit").hidden = state.mode !== "feed";
-  $("#refresh").hidden = state.mode === "saved";
-  stream.replaceChildren();
-  if (state.mode === "query") return queries();
-  const data = state.mode === "saved" ? {items:saved} : state.feed;
-  if (data?.items?.length) stream.append(...data.items.map(card));
-  else {
-    const box = message(data, state.mode === "saved" ? "Bấm biểu tượng đánh dấu trên bài viết để lưu vào trình duyệt này." : "Bạn bè chưa có bài viết.");
-    box.classList.add("panel");
-    stream.append(box);
+  $("#title").textContent = titles[mode];
+  $("#limit").hidden = !["feed","wall"].includes(mode);
+  $("#refresh").hidden = mode === "saved";
+  account.hidden = true;
+  if (mode === "saved") return renderSaved();
+  if (mode === "query") {
+    state.sync = null;
+    queries();
+    const result = await request("/sync/status");
+    if (seq !== state.seq) return;
+    state.sync = result;
+    return queries();
   }
-}
-
-async function load(id, goHome = false) {
-  const seq = ++state.seq;
-  if (id !== state.uid || seq === 1) {
-    state.uid = id;
-    saved = readSaved();
-  }
-  if (goHome) {
-    state.mode = "feed";
-    window.scrollTo(0,0);
-  }
-  $("#uid").value = id;
-  state.calls = [];
-  state.feed = state.friends = null;
-  state.expanded = false;
-  render();
+  state.profile = state.suggestions = null;
   renderPeople();
-  const [feed, friends] = await Promise.all([
-    request("/feed/" + id + "?limit=" + $("#limit").value, seq),
-    request("/suggestions/" + id + "?limit=20", seq)
+  stream.replaceChildren(info("Đang tải…"));
+  const path = profilePath(), limit = $("#limit").value;
+  const part = mode === "wall" ? "/posts" : "/feed";
+  const [profile, suggestions, result, ranking] = await Promise.all([
+    request(path), request(path + "/suggestions?limit=20"),
+    request(path + (mode === "network" ? "/friends?limit=100" : part + "?limit=" + limit)),
+    mode === "network" ? request("/graph/most-friends?limit=5") : null
   ]);
   if (seq !== state.seq) return;
-  state.feed = feed;
-  state.friends = friends;
-  render();
+  state.profile = profile.data;
+  state.suggestions = suggestions;
+  renderAccount();
   renderPeople();
+  if (mode === "network") return network(result, ranking);
+  if (mode === "wall" && profile.error) return renderPosts(profile);
+  renderPosts(result, mode === "wall" ? "Bạn chưa đăng bài nào." : "Bạn bè chưa có bài viết.");
 }
 
 $("#switcher").onsubmit = e => {
   e.preventDefault();
-  load(Number($("#uid").value), true);
+  load($("#uid").valueAsNumber, "feed");
 };
-$("#refresh").onclick = $("#limit").onchange = () => load(state.uid);
-document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
-  state.mode = b.dataset.tab;
-  render();
-});
-load(1);
+$("#refresh").onclick = $("#limit").onchange = () => load();
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => load(state.uid,b.dataset.tab));
+load();

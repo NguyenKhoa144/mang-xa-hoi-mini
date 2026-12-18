@@ -1,6 +1,6 @@
 """Đo độ trễ API ghép hai CSDL và độ trễ ghi theo write concern trên cụm đang chạy.
 
-Chạy API trước (python -m uvicorn app.minisocial:app --port 8000), cụm đã nạp S-42.
+Chạy API trước (python -m uvicorn app.main:app --port 8000), cụm đã nạp S-42.
 python benchmark/do_tich_hop.py [--url http://127.0.0.1:8000] [--out benchmark/results]
 Mỗi phép: 5 lượt làm nóng rồi 30 lượt đo cho từng userId 1, 42, 1000 (90 mẫu).
 Ghi: 5 lượt làm nóng rồi 90 lần insert_one vào collection tạm bench_writes, xoá sau khi đo.

@@ -2,7 +2,18 @@
 
 Đồ án CSDL nâng cao (CTH574T), Nhóm 06. Thiết kế: [docs/design.md](docs/design.md) · Triển khai 3 máy: [docs/deploy-3-may.md](docs/deploy-3-may.md) · Hướng dẫn TV2, TV3 (có Windows/WSL2): [docs/huong-dan-TV2-TV3.md](docs/huong-dan-TV2-TV3.md) · Tiến độ: [docs/progress.md](docs/progress.md).
 
-[Chạy hai API, kiểm thử và đo độ trễ](docs/kiem-thu-lien-csdl.md)
+## Khởi chạy Nhịp Cầu
+
+Giao diện, API đọc và ghi, truy vấn đồ thị và Swagger cùng chạy trong `app.main:app`. Từ thư mục gốc trong WSL, sau khi khởi động MongoDB và Neo4j, cấu hình `.env` và nạp dữ liệu tương ứng trên hai hệ, chạy trong môi trường ảo Python 3.11 trở lên.
+
+```bash
+python -m pip install -r requirements-demo.txt
+MXH_SYNC=1 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Mở [Nhịp Cầu](http://127.0.0.1:8000/) hoặc [Swagger](http://127.0.0.1:8000/docs). Chỉ bật `MXH_SYNC=1` trên một tiến trình cho mỗi cặp CSDL. Nếu đã có dịch vụ đồng bộ riêng, bỏ tiền tố này. Các thao tác ghi thay đổi dữ liệu thật của cụm đang chọn. Ứng dụng thực hành chưa có xác thực, chỉ chạy trên máy cục bộ.
+
+[Xem hướng dẫn chạy với cụm Lite hoặc ba máy và kiểm tra nhanh](docs/nhip-cau.md) · [Kiểm thử và đo độ trễ](docs/kiem-thu-lien-csdl.md)
 
 ## Cấu trúc
 
@@ -19,7 +30,10 @@ scripts/
   cluster/               gen-keyfile, preflight, up, down, init, test, failover cho cụm 3 máy
 seed/load_neo4j.py       nạp User + FRIEND vào Neo4j theo lô (UNWIND + MERGE, chạy lại được)
 tests/                   kiểm thử GĐ3 + bộ sinh dữ liệu nhỏ để thử
-app/minisocial.py        bảng tin và gợi ý kết bạn
+app/main.py              ứng dụng FastAPI chung, API TV2, trang chủ và tài liệu
+app/web/                 giao diện Nhịp Cầu
+app/read_api.py          API TV3 dùng cho đối chiếu và benchmark
+sync/sync_service.py     đồng bộ hồ sơ qua Change Stream
 benchmark/do_abc.py      so sánh đọc bài viết trên máy đơn và hai kiểu định tuyến qua mongos
 docs/                    design, deploy-3-may, progress, test-log/ (log cho báo cáo)
 ```
@@ -88,6 +102,6 @@ Mọi script khởi tạo đều chạy lại được: bước nào đã làm t
 
 Nhánh `feat/infra-...`, `fix/...`, `docs/...`; commit `feat:`/`fix:`/`docs:`/`test:`/`chore:`; PR nhỏ có cách kiểm tra.
 Không commit `.env`, `docker/cluster.env`, `docker/secrets/*`, mật khẩu, IP riêng, dữ liệu sinh ra.
-Cypher của API đọc (bảng tin, gợi ý) nằm trong `app/minisocial.py`; Cypher của API đầy đủ (TV2) nằm trong `app/cypher/queries.py`; `scripts/neo4j/` chỉ chứa lược đồ và đồ thị mẫu kiểm tra.
+Cypher của API đọc (bảng tin, gợi ý) nằm trong `app/read_api.py`; Cypher của API đầy đủ (TV2) nằm trong `app/cypher/queries.py`; `scripts/neo4j/` chỉ chứa lược đồ và đồ thị mẫu kiểm tra.
 
-Chạy FastAPI đầy đủ (`app.main`), dịch vụ đồng bộ và pytest T7–T9 theo [hướng dẫn backend TV2](docs/backend-tv2.md).
+Chạy FastAPI đầy đủ (`app.main`), dịch vụ đồng bộ và pytest T7–T10 theo [hướng dẫn backend TV2](docs/backend-tv2.md).

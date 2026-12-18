@@ -3,15 +3,11 @@
 Từ thư mục gốc repo, dùng Python 3.11 trở lên. Khởi tạo MongoDB và Neo4j theo README trước khi chạy ứng dụng. API và worker dùng chung `.env`. Khi ráp LAN, dùng URI chứa cả ba mongos với `authSource=admin&w=majority` và trỏ `NEO4J_URI` tới máy M1 theo [hướng dẫn node2](huong-dan-TV2-TV3.md).
 
 ```bash
-python -m pip install -r app/requirements.txt
-python -m uvicorn app.main:app
+python -m pip install -r requirements-demo.txt
+MXH_SYNC=1 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Mở Swagger ở <http://127.0.0.1:8000/docs>. Trong terminal riêng, chạy **một** worker cho mỗi cặp MongoDB/Neo4j:
-
-```bash
-python -m sync.sync_service
-```
+Mở [Nhịp Cầu](http://127.0.0.1:8000/) và [Swagger](http://127.0.0.1:8000/docs). Lệnh trên đã chạy đồng bộ hồ sơ trong ứng dụng. Chỉ khi muốn chạy dịch vụ đồng bộ độc lập mới bỏ `MXH_SYNC=1` và chạy `python -m sync.sync_service` ở terminal khác. Xem [hướng dẫn vận hành](nhip-cau.md).
 
 | Nhóm | Endpoint |
 |---|---|
@@ -27,6 +23,8 @@ Tạo và sửa hồ sơ gửi JSON `{"username":"an"}`. ID hồ sơ là số ng
 Ba luồng kết hợp hai CSDL gồm kết bạn, gợi ý kết bạn và bảng tin. Bảng tin xét tối đa 500 bạn theo thứ tự `userId`, sắp bài mới trước. Khi Neo4j tạm ngừng, API đồ thị trả 503, API bài viết và bình luận vẫn dùng MongoDB. Khi hồ sơ cần truy vấn chưa có node Neo4j, ba luồng này trả 409. Khi xoá hồ sơ, bài viết và bình luận vẫn hiển thị dưới tên “Người dùng đã xoá”.
 
 ## Đồng bộ và phục hồi
+
+Ở lần khởi tạo chưa có checkpoint, tiến trình tích hợp sẽ báo lỗi khi Neo4j có ID ngoài tập người dùng MongoDB để nhóm kiểm tra lại cấu hình trước khi dọn dữ liệu. Chế độ độc lập của TV2 có quy trình khôi phục riêng như sau.
 
 Nếu đã nạp dữ liệu mẫu vào Neo4j, hãy nạp tập hồ sơ tương ứng vào MongoDB trước khi bật worker lần đầu. Worker đối chiếu hồ sơ ở lần đầu, xoá node mồ côi và theo dõi Change Stream trên `users`. MongoDB lưu checkpoint trong `sync_checkpoints` sau khi Neo4j đã ghi xong. Worker có thể xử lý lại một sự kiện sau khi bị dừng đột ngột. Giữ `userId` là số nguyên và bất biến trong cả dữ liệu seed.
 
@@ -55,7 +53,7 @@ python -m sync.resync_friends --prune                               # xoá cạn
 
 ## Kiểm thử và đo bảng tin
 
-Dùng cụm thử riêng có sẵn sharding và Neo4j trống. Test sẽ ghi và dọn dữ liệu mẫu, đồng thời thực sự dừng và khởi động lại worker.
+Tắt ứng dụng đang bật đồng bộ và dịch vụ đồng bộ ngoài trước khi kiểm thử. Dùng cụm thử riêng có sẵn sharding và Neo4j trống. Test sẽ ghi và dọn dữ liệu mẫu, đồng thời thực sự dừng và khởi động lại worker.
 
 ```bash
 python -m pip install pytest httpx
