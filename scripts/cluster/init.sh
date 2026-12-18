@@ -31,7 +31,8 @@ done
 
 init_rs() { # init_rs <rsName> <ROLE> <role> <internal port> <configsvr>
   local rs=$1 ROLE=$2 r=$3 p=$4 cfg=$5
-  local members="[{_id:0,host:'node1:$(port 1 $ROLE)',priority:2},{_id:1,host:'node2:$(port 2 $ROLE)',priority:1},{_id:2,host:'node3:$(port 3 $ROLE)',priority:1}]"
+  local members
+  members="[{_id:0,host:'node1:$(port 1 $ROLE)',priority:2},{_id:1,host:'node2:$(port 2 $ROLE)',priority:1},{_id:2,host:'node3:$(port 3 $ROLE)',priority:1}]"
   echo ">> 2. Replica set $rs: $members"
   # Đã có user thì lệnh không xác thực sẽ bị từ chối -> thử cả hai cách
   if lx 1 "$r" "$p" 'rs.status().ok' 2>/dev/null | grep -q 1 || lx 1 "$r" "$p" --auth 'rs.status().ok' 2>/dev/null | grep -q 1; then
@@ -78,6 +79,9 @@ lx 1 mongos 27017 --auth "
   d.posts.createIndex({authorId:1, createdAt:-1}, {name:'ix_author_created'});
   sh.shardCollection('$DB.comments', {postId:'hashed'});
   d.comments.createIndex({postId:1, createdAt:1}, {name:'ix_post_created'});
+  // friendships: nguồn gốc quan hệ bạn bè (_id = 'nhỏ-lớn'), Neo4j dựng lại từ đây
+  d.friendships.createIndex({low:1}, {name:'ix_low'});
+  d.friendships.createIndex({high:1}, {name:'ix_high'});
   if (!d.getSiblingDB('admin').getUser('$MONGO_APP_USER')) {
     d.getSiblingDB('admin').createUser({user:'$MONGO_APP_USER', pwd:'$MONGO_APP_PASSWORD', roles:[{role:'readWrite', db:'$DB'}]});
     print('   tạo user ứng dụng $MONGO_APP_USER (readWrite $DB)');

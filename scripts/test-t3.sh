@@ -2,7 +2,7 @@
 # T3 — sh.status(): có 2 shard (rsA, rsB); posts và comments đã shard đúng khoá.
 # Lưu sh.status() vào docs/test-log/.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 MODE="${MODE:-dev}"
 COMPOSE="docker compose -f docker/compose.${MODE}.yml --env-file ${ENV_FILE:-.env}"
 DB="${MONGO_DB:-socialdb}"

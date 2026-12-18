@@ -8,6 +8,8 @@ cd "$(dirname "$0")/.."
 MODE="${MODE:-dev}"
 COMPOSE="docker compose -f docker/compose.${MODE}.yml --env-file ${ENV_FILE:-.env}"
 DB="${MONGO_DB:-socialdb}"
+# file .env do người dùng tạo, shellcheck không đọc trước được
+# shellcheck disable=SC1090,SC1091
 if [ -f "${ENV_FILE:-.env}" ]; then set -a; . "${ENV_FILE:-.env}"; set +a; DB="${MONGO_DB:-socialdb}"; fi
 
 if [ "$MODE" = "lite" ]; then NODES="1"; else NODES="1 2 3"; fi
@@ -81,6 +83,9 @@ msh n1-mongos 27017 "
   // comments: shard theo postId hashed
   sh.shardCollection('$DB.comments', {postId:'hashed'});
   d.comments.createIndex({postId:1, createdAt:1}, {name:'ix_post_created'});
+  // friendships: nguồn gốc quan hệ bạn bè (_id = 'nhỏ-lớn'), Neo4j dựng lại từ đây
+  d.friendships.createIndex({low:1}, {name:'ix_low'});
+  d.friendships.createIndex({high:1}, {name:'ix_high'});
   print('   posts, comments đã shard; index đã tạo');
 "
 echo "== Xong. Kiểm tra: bash scripts/test-t2.sh && bash scripts/test-t3.sh"

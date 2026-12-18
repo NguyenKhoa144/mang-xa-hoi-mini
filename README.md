@@ -1,6 +1,6 @@
 # Mạng xã hội mini — MongoDB Sharded Cluster + Neo4j
 
-Đồ án CSDL nâng cao (CTH574T), Nhóm 06. Thiết kế: [docs/design.md](docs/design.md) · Triển khai 3 máy: [docs/deploy-3-may.md](docs/deploy-3-may.md) · Tiến độ: [docs/progress.md](docs/progress.md).
+Đồ án CSDL nâng cao (CTH574T), Nhóm 06. Thiết kế: [docs/design.md](docs/design.md) · Triển khai 3 máy: [docs/deploy-3-may.md](docs/deploy-3-may.md) · Hướng dẫn TV2, TV3 (có Windows/WSL2): [docs/huong-dan-TV2-TV3.md](docs/huong-dan-TV2-TV3.md) · Tiến độ: [docs/progress.md](docs/progress.md).
 
 [Chạy hai API, kiểm thử và đo độ trễ](docs/kiem-thu-lien-csdl.md)
 
@@ -16,7 +16,7 @@ docker/
 scripts/
   check-env.sh (T0) · check-t1-network.sh (T1) · init-cluster.sh · test-t2.sh · test-t3.sh · init-neo4j.sh
   neo4j/                 schema.cypher (constraint), sample_graph.cypher (đồ thị mẫu 6 node)
-  cluster/               gen-keyfile, up, down, init, test, failover cho cụm 3 máy
+  cluster/               gen-keyfile, preflight, up, down, init, test, failover cho cụm 3 máy
 seed/load_neo4j.py       nạp User + FRIEND vào Neo4j theo lô (UNWIND + MERGE, chạy lại được)
 tests/                   kiểm thử GĐ3 + bộ sinh dữ liệu nhỏ để thử
 app/minisocial.py        bảng tin và gợi ý kết bạn
@@ -24,7 +24,8 @@ benchmark/do_abc.py      so sánh đọc bài viết trên máy đơn và hai ki
 docs/                    design, deploy-3-may, progress, test-log/ (log cho báo cáo)
 ```
 
-Yêu cầu: Docker Desktop (cấp >= 8 GB RAM), Git, Python >= 3.11 (`pip install -r requirements-demo.txt`).
+Yêu cầu: Docker Desktop (cấp >= 8 GB RAM cho cụm dev; node2/node3 của cụm 3 máy chỉ cần >= 4 GB), Git, Python >= 3.11 (`pip install -r requirements-demo.txt`).
+macOS (bash 3.2) và Linux chạy trực tiếp; Windows chạy trong WSL2 (xem hướng dẫn TV2, TV3).
 
 ## A. Cụm phát triển trên 1 máy (dùng hằng ngày)
 
@@ -68,7 +69,7 @@ bash scripts/cluster/up.sh 1 && bash scripts/cluster/up.sh 2 && bash scripts/clu
 bash scripts/cluster/init.sh && bash scripts/cluster/test.sh && bash scripts/cluster/failover.sh
 ```
 
-Lên 3 máy thật: điền IP vào `docker/cluster.env`, chép `cluster.env` + `secrets/keyfile` sang 2 máy kia, mỗi máy `up.sh <n>`, node1 `init.sh`.
+Lên 3 máy thật: điền IP vào `docker/cluster.env`, chép `cluster.env` + `secrets/keyfile` sang 2 máy kia, mỗi máy `preflight.sh <n>` rồi `up.sh <n>`, node1 `init.sh`.
 
 ## Dừng / xoá
 
@@ -85,4 +86,6 @@ Mọi script khởi tạo đều chạy lại được: bước nào đã làm t
 
 Nhánh `feat/infra-...`, `fix/...`, `docs/...`; commit `feat:`/`fix:`/`docs:`/`test:`/`chore:`; PR nhỏ có cách kiểm tra.
 Không commit `.env`, `docker/cluster.env`, `docker/secrets/*`, mật khẩu, IP riêng, dữ liệu sinh ra.
-Các truy vấn Cypher của API nằm trong `app/minisocial.py`; `scripts/neo4j/` chỉ chứa lược đồ và đồ thị mẫu kiểm tra.
+Cypher của API đọc (bảng tin, gợi ý) nằm trong `app/minisocial.py`; Cypher của API đầy đủ (TV2) nằm trong `app/cypher/queries.py`; `scripts/neo4j/` chỉ chứa lược đồ và đồ thị mẫu kiểm tra.
+
+Chạy FastAPI đầy đủ (`app.main`), dịch vụ đồng bộ và pytest T7–T9 theo [hướng dẫn backend TV2](docs/backend-tv2.md).
