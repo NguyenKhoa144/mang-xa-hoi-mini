@@ -21,10 +21,13 @@ docker compose -f docker/compose.dev.yml stop        # tắt cụm dev nếu đa
 cp docker/cluster.env.example docker/cluster.env     # mặc định là chế độ A (1 máy)
 bash scripts/cluster/gen-keyfile.sh
 bash scripts/cluster/up.sh 1 && bash scripts/cluster/up.sh 2 && bash scripts/cluster/up.sh 3
-bash scripts/cluster/init.sh          # ~1 phút
+# Khi bật node thứ 3, up.sh tự gọi init.sh + nạp sẵn dữ liệu mẫu (150 user, ~450 bài viết, ~900 bình luận, ~650 bạn bè).
+# Dùng SEED_DEMO=0 nếu muốn DB trống (ví dụ để chạy pytest tests/test_tv2.py), hoặc AUTO_INIT=0 để tắt tự khởi tạo.
 bash scripts/cluster/test.sh          # T1, T2, T3 + xác thực + ghi/đọc qua từng mongos
 bash scripts/cluster/failover.sh      # tắt node1 -> vẫn ghi được -> bật lại
 ```
+
+Nạp lại dữ liệu mẫu bất kỳ lúc nào: `bash scripts/cluster/seed.sh --reset` (chạy không `--reset` sẽ tự bỏ qua nếu DB đã có user).
 
 RAM: 3 node trên 1 máy ≈ cụm dev (12 container MongoDB + Neo4j), vừa với Docker 8 GB.
 
@@ -39,7 +42,7 @@ RAM: 3 node trên 1 máy ≈ cụm dev (12 container MongoDB + Neo4j), vừa v�
    mã sha256 của `cluster.env` và `keyfile` in ra phải **giống nhau trên cả 3 máy**. Rồi `bash scripts/cluster/up.sh <số máy>`.
 5. **Tường lửa**: cho phép Docker nhận kết nối đến các cổng 27017–27020 (và 7474, 7687 trên node1).
    macOS: System Settings → Network → Firewall → cho phép "Docker". Kiểm tra từ máy khác: `nc -zv <IP> 27018`.
-6. **node1** chạy `bash scripts/cluster/init.sh`, sau đó `bash scripts/cluster/test.sh` (chạy được ở máy nào cũng được).
+6. **node1** chạy `bash scripts/cluster/init.sh` (tự khởi tạo cụm, schema Neo4j và nạp sẵn dữ liệu mẫu qua `scripts/cluster/seed.sh`; dùng `SEED_DEMO=0 bash scripts/cluster/init.sh` nếu muốn DB trống), sau đó `bash scripts/cluster/test.sh` (chạy được ở máy nào cũng được).
 7. Kiểm thử chịu lỗi thật: trên node2 chạy `bash scripts/cluster/failover.sh --manual`, người ở node1 tắt/bật Docker theo lời nhắc.
 
 Ứng dụng (TV2) kết nối bằng cả 3 mongos:

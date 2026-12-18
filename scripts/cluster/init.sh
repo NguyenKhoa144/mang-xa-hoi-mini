@@ -88,6 +88,20 @@ lx 1 mongos 27017 --auth "
   }
   print('   w:majority, posts/comments đã shard, index đã tạo');
 "
+echo ">> 5. Neo4j schema & dữ liệu mẫu (SEED_DEMO=${SEED_DEMO:-1})"
+if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx 'node1-neo4j'; then
+  for _ in $(seq 1 45); do
+    docker exec node1-neo4j cypher-shell -u "$NEO4J_USER" -p "$NEO4J_PASSWORD" "RETURN 1;" >/dev/null 2>&1 && break
+    sleep 2
+  done
+  docker exec -i node1-neo4j cypher-shell -u "$NEO4J_USER" -p "$NEO4J_PASSWORD" < "$ROOT/scripts/neo4j/schema.cypher" >/dev/null
+  echo "   Neo4j schema (user_userId_unique) OK"
+fi
+if [ "${SEED_DEMO:-1}" = "1" ]; then
+  bash "$(dirname "$0")/seed.sh"
+else
+  echo "   Bỏ qua nạp dữ liệu mẫu (SEED_DEMO=0)."
+fi
 echo "== Xong. Chuỗi kết nối cho ứng dụng:"
 echo "   mongodb://$MONGO_APP_USER:***@$(mongos_hosts)/$DB?authSource=admin&w=majority"
 echo "   Kiểm tra: bash scripts/cluster/test.sh"

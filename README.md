@@ -66,8 +66,10 @@ Xem chi tiết [docs/deploy-3-may.md](docs/deploy-3-may.md). Chạy thử cả 3
 cp docker/cluster.env.example docker/cluster.env
 bash scripts/cluster/gen-keyfile.sh
 bash scripts/cluster/up.sh 1 && bash scripts/cluster/up.sh 2 && bash scripts/cluster/up.sh 3
-bash scripts/cluster/init.sh && bash scripts/cluster/test.sh && bash scripts/cluster/failover.sh
+bash scripts/cluster/test.sh && bash scripts/cluster/failover.sh
 ```
+
+Khi bật đủ 3 node trên 1 máy, `up.sh` tự chạy `scripts/cluster/init.sh` (khởi tạo cụm + Neo4j schema + nạp sẵn 150 user, ~450 bài viết, ~900 bình luận, ~650 bạn bè qua `scripts/cluster/seed.sh` / `seed/seed_demo.py`). Các script chạy lại được và tự bỏ qua nếu DB đã có dữ liệu (`bash scripts/cluster/seed.sh --reset` để nạp mới, `SEED_DEMO=0` để giữ DB trống, `AUTO_INIT=0` để tắt tự khởi tạo khi `up.sh`).
 
 Lên 3 máy thật: điền IP vào `docker/cluster.env`, chép `cluster.env` + `secrets/keyfile` sang 2 máy kia, mỗi máy `preflight.sh <n>` rồi `up.sh <n>`, node1 `init.sh`.
 
