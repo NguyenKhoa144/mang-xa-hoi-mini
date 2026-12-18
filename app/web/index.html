@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nhịp Cầu · Mạng xã hội mini</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/ui/main.css">
-  <script src="/ui/main.js" defer></script>
+  <link rel="stylesheet" href="/ui/main.css?v=2">
+  <script src="/ui/main.js?v=2" defer></script>
 </head>
 <body>
   <header>
@@ -20,6 +20,8 @@
       </a>
       <nav aria-label="Điều hướng">
         <button data-tab="feed" aria-current="page"><span data-icon="home"></span>Bảng tin</button>
+        <button data-tab="wall"><span data-icon="user"></span>Cá nhân</button>
+        <button data-tab="network"><span data-icon="people"></span>Kết nối</button>
         <button data-tab="saved"><span data-icon="save"></span>Đã lưu</button>
         <button data-tab="query"><span data-icon="db"></span>Truy vấn</button>
       </nav>
@@ -30,11 +32,14 @@
     <section class="cover">
       <div class="eyebrow">NHÓM 06 <i></i> ĐẠI HỌC CẦN THƠ</div>
       <h1>Mạng xã hội mini</h1>
-      <form id="switcher">
-        <label for="uid"><span data-icon="user"></span>ID người dùng</label>
-        <input id="uid" type="number" min="1" max="2147483647" value="1" required>
-        <button type="submit">Xem <span data-icon="next"></span></button>
-      </form>
+      <div class="switchRow">
+        <form id="switcher">
+          <label for="uid"><span data-icon="user"></span>ID người dùng</label>
+          <input id="uid" type="number" min="1" max="9007199254740991" value="1" required>
+          <button type="submit">Xem <span data-icon="next"></span></button>
+        </form>
+        <button id="createUser" class="subtle"><span data-icon="plus"></span>Tạo hồ sơ</button>
+      </div>
     </section>
     <div class="layout">
       <div>
@@ -48,6 +53,7 @@
             <button id="refresh" class="square" aria-label="Tải lại" title="Tải lại"><span data-icon="refresh"></span></button>
           </div>
         </div>
+        <div id="account" hidden class="panel"></div>
         <section id="stream" aria-live="polite"></section>
       </div>
       <aside>
@@ -60,6 +66,21 @@
       </aside>
     </div>
   </main>
+  <dialog id="edit" aria-labelledby="editTitle">
+    <form id="editor">
+      <div class="infoLine">
+        <h2 id="editTitle"></h2>
+        <button class="square" id="closeEdit" type="button" aria-label="Đóng"><span data-icon="close"></span></button>
+      </div>
+      <p id="editHint" class="meta"></p>
+      <div id="fields"></div>
+      <p id="failure" role="alert" hidden></p>
+      <div class="buttons">
+        <button type="button" id="cancel" class="secondary">Hủy</button>
+        <button type="submit" id="submitEdit" class="primary"></button>
+      </div>
+    </form>
+  </dialog>
   <div id="notice" role="status" hidden></div>
 </body>
 </html>

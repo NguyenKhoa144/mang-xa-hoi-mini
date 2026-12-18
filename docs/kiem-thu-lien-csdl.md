@@ -6,7 +6,7 @@ Chạy từ thư mục gốc trên Python 3.11 trở lên, Docker đang chạy. 
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-demo.txt
-python -m unittest discover -s tests -v
+python -m pytest -q tests
 python scripts/kiem_tra_tiny.py
 ```
 
@@ -28,10 +28,10 @@ Xác minh trên cụm ổn định. Để kiểm tra phân bố, đặt TV3_MONI
 ```bash
 python scripts/cluster/python_env.py seed/verify_tv3.py --size S --seed 42
 python scripts/cluster/python_env.py seed/verify_tv3.py --size S --seed 42 --distribution
-python scripts/cluster/python_env.py -m uvicorn app.minisocial:app --host 127.0.0.1 --port 8000
+python scripts/cluster/python_env.py -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Mở http://127.0.0.1:8000/ để xem Nhịp Cầu. Nhập mã người dùng rồi chọn Xem để đổi bảng tin. Tên tác giả của bài và bình luận dùng quy ước user + sáu chữ số của bộ sinh. Mục Bình luận đọc tối đa 20 bình luận đầu tiên từ MongoDB bằng postId. Mục Đã lưu chỉ lưu trên trình duyệt hiện tại theo từng mã người dùng. Không dùng tính năng này cho dữ liệu riêng tư trên máy dùng chung.
+Mở http://127.0.0.1:8000/ để xem Nhịp Cầu. Nhập mã người dùng rồi chọn Xem để đổi bảng tin. Tên tác giả của bài và bình luận được tra từ hồ sơ MongoDB. Lệnh kiểm thử này để đồng bộ tích hợp ở trạng thái tắt. Khi cần thử tạo và sửa hồ sơ, xem [cách bật đồng bộ trên một máy](nhip-cau.md). Mục Bình luận đọc tối đa 20 bình luận đầu tiên từ MongoDB bằng postId. Mục Đã lưu chỉ lưu trên trình duyệt hiện tại theo từng mã người dùng. Không dùng tính năng này cho dữ liệu riêng tư trên máy dùng chung.
 
 Mục Truy vấn ghi lại phản hồi của lượt xem hiện tại. Số mili giây trên giao diện là thời gian phản hồi phía trình duyệt. Dùng công cụ đo ở phần sau để so sánh hiệu năng. Swagger tại http://127.0.0.1:8000/docs vẫn dùng để thử API.
 

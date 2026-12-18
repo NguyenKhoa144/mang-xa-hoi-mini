@@ -60,7 +60,7 @@ def run(*args, **variables):
 
 
 def check_http():
-    from app.minisocial import app
+    from app.main import app
 
     with socket.socket() as sock, tempfile.TemporaryDirectory() as folder:
         sock.bind(("127.0.0.1", 0))

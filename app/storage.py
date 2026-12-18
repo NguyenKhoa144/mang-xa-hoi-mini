@@ -24,9 +24,9 @@ def connect():
         yield db, graph
 
 
-def cypher(graph, text, *, write=False, **params):
+def cypher(graph, text, *, write=False, timeout=3, **params):
     with graph.session(default_access_mode="WRITE" if write else "READ") as session:
-        result = session.run(Query(text, timeout=3), params)
+        result = session.run(Query(text, timeout=timeout), params)
         rows = result.data()
         result.consume()
         return rows

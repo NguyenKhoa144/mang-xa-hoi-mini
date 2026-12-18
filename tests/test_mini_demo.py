@@ -4,16 +4,17 @@ from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 from neo4j.exceptions import ServiceUnavailable
 from pymongo.errors import ServerSelectionTimeoutError
-from app import minisocial as api
+from app import read_api as api
+from app.main import app
 from seed.generator import posts, SIZES
 
 
 class Endpoints(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(api.app)
+        self.client = TestClient(app)
         self.addCleanup(self.client.close)
-        self.db = api.app.state.db = MagicMock()
-        api.app.state.graph = MagicMock()
+        self.db = app.state.db = MagicMock()
+        app.state.graph = MagicMock()
         self.db.users.find_one.return_value = {"userId": 1}
         self.graph = self.enterContext(patch.object(api, "graph_rows"))
 
