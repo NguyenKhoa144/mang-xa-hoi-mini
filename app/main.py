@@ -241,6 +241,12 @@ def create_post(body: Message, db: DB):
     return add_message(db, db.posts, body.model_dump(), "postId")
 
 
+@app.get("/posts", tags=["Bài viết và bình luận"], summary="Bài viết mới nhất của mọi người (chỉ đọc MongoDB)")
+def latest_posts(db: DB, limit: Limit = 20):
+    # Không cần Neo4j: vẫn xem được bài và bình luận khi node1 (Neo4j) sập.
+    return posts_by(db, {}, limit)
+
+
 @app.get("/users/{user_id}/posts", tags=["Bài viết và bình luận"])
 def wall(user_id: UserId, db: DB, limit: Limit = 20):
     return posts_by(db, {"authorId": user_id}, limit)
