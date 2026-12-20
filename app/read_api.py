@@ -2,8 +2,6 @@
 from fastapi import APIRouter, HTTPException, Path, Query, Request
 from neo4j import Query as Cypher
 
-from app.graph_replicas import GraphReplicas
-
 router = APIRouter()
 
 FRIENDS = """
@@ -20,8 +18,6 @@ ORDER BY mutual DESC, userId ASC LIMIT $limit
 
 
 def graph_rows(graph, statement, **params):
-    if isinstance(graph, GraphReplicas):
-        return graph.read(statement, params, timeout=5)
     with graph.session() as session:
         return session.run(Cypher(statement, timeout=5), **params).data()
 
