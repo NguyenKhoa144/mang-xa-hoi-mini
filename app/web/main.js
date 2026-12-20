@@ -80,7 +80,7 @@ const when = value => new Date(value).toLocaleString("vi-VN", {
 });
 const state = {uid:1, mode:"feed", profile:null, expanded:false, calls:[], seq:0};
 const account = $("#account"), dialog = $("#edit"), editor = $("#editor");
-const titles = {feed:"Bảng tin bạn bè", wall:"Trang cá nhân", network:"Kết nối", saved:"Bài viết đã lưu", query:"Truy vấn gần đây"};
+const titles = {feed:"Bảng tin bạn bè", all:"Mọi bài viết", wall:"Trang cá nhân", network:"Kết nối", saved:"Bài viết đã lưu", query:"Truy vấn gần đây"};
 const validId = id => Number.isSafeInteger(id) && id > 0;
 const profilePath = () => "/users/" + state.uid;
 let saved = [], noticeTimer;
@@ -462,6 +462,8 @@ function queries() {
     panel.append(line);
     if (call.path.includes("/feed")) {
       panel.append(el("p","","Neo4j tìm bạn trực tiếp. MongoDB lấy bài mới nhất và tên tác giả."));
+    } else if (call.path.startsWith("/posts?")) {
+      panel.append(el("p","","Chỉ MongoDB: bài mới nhất của mọi người, không cần Neo4j."));
     } else if (call.path.includes("/suggestions")) {
       panel.append(el("p","","Neo4j đếm bạn chung. MongoDB bổ sung tên người dùng."));
     } else if (call.path.includes("/comments")) {
@@ -479,7 +481,7 @@ function queries() {
 async function load(id = state.uid, mode = state.mode) {
   if (!validId(id)) return notify("Vui lòng nhập ID là số nguyên dương hợp lệ.");
   const seq = ++state.seq;
-  document.querySelector("aside").hidden = !["feed","wall","network"].includes(mode);
+  document.querySelector("aside").hidden = !["feed","all","wall","network"].includes(mode);
   if (id !== state.uid) state.calls = [];
   if (id !== state.uid || mode !== state.mode) window.scrollTo(0,0);
   state.uid = id;
@@ -493,7 +495,7 @@ async function load(id = state.uid, mode = state.mode) {
     else b.removeAttribute("aria-current");
   });
   $("#title").textContent = titles[mode];
-  $("#limit").hidden = !["feed","wall"].includes(mode);
+  $("#limit").hidden = !["feed","all","wall"].includes(mode);
   $("#refresh").hidden = mode === "saved";
   account.hidden = true;
   if (mode === "saved") return renderSaved();
@@ -510,9 +512,10 @@ async function load(id = state.uid, mode = state.mode) {
   stream.replaceChildren(info("Đang tải…"));
   const path = profilePath(), limit = $("#limit").value;
   const part = mode === "wall" ? "/posts" : "/feed";
-  const [profile, suggestions, result, ranking] = await Promise.all([
-    request(path), request(path + "/suggestions?limit=20"),
-    request(path + (mode === "network" ? "/friends?limit=100" : part + "?limit=" + limit)),
+  const posts = mode === "all" ? "/posts?limit=" + limit
+    : path + (mode === "network" ? "/friends?limit=100" : part + "?limit=" + limit);
+  const [profile, suggestions, first, ranking] = await Promise.all([
+    request(path), request(path + "/suggestions?limit=20"), request(posts),
     mode === "network" ? request("/graph/most-friends?limit=5") : null
   ]);
   if (seq !== state.seq) return;
@@ -520,9 +523,23 @@ async function load(id = state.uid, mode = state.mode) {
   state.suggestions = suggestions;
   renderAccount();
   renderPeople();
+  let result = first;
+  // Neo4j (node1) sập: không lấy được danh sách bạn, nhưng bài viết và bình luận vẫn đọc từ MongoDB.
+  const graphDown = mode === "feed" && /Neo4j/.test(first.error || "");
+  if (graphDown) {
+    result = await request("/posts?limit=" + limit);
+    if (seq !== state.seq) return;
+  }
   if (mode === "network") return network(result, ranking);
   if (mode === "wall" && profile.error) return renderPosts(profile);
-  renderPosts(result, mode === "wall" ? "Bạn chưa đăng bài nào." : "Bạn bè chưa có bài viết.");
+  renderPosts(result, mode === "wall" ? "Bạn chưa đăng bài nào."
+    : mode === "all" ? "Chưa có bài viết nào." : "Bạn bè chưa có bài viết.");
+  if (graphDown && result.data?.length) {
+    const note = info("Neo4j đang tạm ngừng nên chưa lấy được danh sách bạn. "
+      + "Đang hiển thị bài viết mới nhất của mọi người, đọc trực tiếp từ MongoDB.", true);
+    note.classList.add("panel");
+    stream.prepend(note);
+  }
 }
 
 $("#switcher").onsubmit = e => {
