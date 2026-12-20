@@ -30,8 +30,16 @@ def connection(cfg):
     user = quote(cfg["MONGO_APP_USER"], safe="")
     password = quote(cfg["MONGO_APP_PASSWORD"], safe="")
     uri = f"mongodb://{user}:{password}@{hosts}/{name}?authSource=admin&w=majority"
-    return dict(MONGO_URI=uri, MONGO_DB=name, NEO4J_USER=cfg.get("NEO4J_USER", "neo4j"),
-                NEO4J_PASSWORD=cfg["NEO4J_PASSWORD"], NEO4J_URI=f"bolt://{address(1)}:7687")
+    def bolt(i):
+        default = cfg.get("NEO4J_BOLT_PORT", "7687") if i == 1 else "7687"
+        return f"bolt://{address(i)}:{cfg.get(f'NODE{i}_NEO4J_BOLT_PORT', default)}"
+
+    env = dict(MONGO_URI=uri, MONGO_DB=name, NEO4J_USER=cfg.get("NEO4J_USER", "neo4j"),
+               NEO4J_PASSWORD=cfg["NEO4J_PASSWORD"], NEO4J_URI=bolt(1))
+    # Neo4j nhân bản trên cả 3 máy (mặc định). NEO4J_REPLICAS=0 trong cluster.env: chỉ dùng Neo4j node1.
+    if cfg.get("NEO4J_REPLICAS", "1") != "0":
+        env["NEO4J_URIS"] = ",".join(bolt(i) for i in (1, 2, 3))
+    return env
 
 
 def main():

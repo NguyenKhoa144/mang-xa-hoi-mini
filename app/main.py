@@ -16,8 +16,10 @@ from pydantic import BaseModel, Field, StringConstraints
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from app.cypher import queries
+from app.graph_replicas import GraphReplicas
 from app.read_api import router as read_router
 from app.storage import connect, cypher
+from sync.replicas import keep_in_sync
 from sync.sync_service import run as run_sync
 
 UserId = Annotated[int, Path(gt=0, le=2**63 - 1)]
@@ -39,35 +41,58 @@ class Message(BaseModel):
 
 
 @asynccontextmanager
+async def replica_keeper(db, graph):
+    """Neo4j nhân bản: luồng nền dựng lại bản chưa khớp từ MongoDB."""
+    if not isinstance(graph, GraphReplicas) or len(graph.replicas) < 2:
+        yield
+        return
+    stop = Event()
+    thread = Thread(target=keep_in_sync, args=(db, graph, stop), name="mxh-neo4j-replicas", daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        await asyncio.to_thread(thread.join)
+
+
+@asynccontextmanager
 async def lifespan(api):
     with connect() as (db, graph):
         api.state.db, api.state.graph = db, graph
-        # connect() nạp .env trước khi đọc cấu hình. Chỉ một máy bật đồng bộ.
-        if os.environ.get("MXH_SYNC") != "1":
-            api.state.sync = "disabled"
-            yield
-            return
+        async with replica_keeper(db, graph):
+            async with sync_users(api, db, graph):
+                yield
 
-        stop = Event()
-        api.state.sync = "starting"
 
-        def set_status(status):
-            api.state.sync = status
+@asynccontextmanager
+async def sync_users(api, db, graph):
+    # connect() nạp .env trước khi đọc cấu hình. Chỉ một máy bật đồng bộ.
+    if os.environ.get("MXH_SYNC") != "1":
+        api.state.sync = "disabled"
+        yield
+        return
 
-        def watch():
-            try:
-                run_sync(db, graph, stop=stop, on_status=set_status, prune=False)
-            except Exception:
-                set_status("error")
-                logging.getLogger("uvicorn.error").exception("Đã dừng đồng bộ hồ sơ.")
+    stop = Event()
+    api.state.sync = "starting"
 
-        thread = Thread(target=watch, name="mxh-users", daemon=True)
-        thread.start()
+    def set_status(status):
+        api.state.sync = status
+
+    def watch():
         try:
-            yield
-        finally:
-            stop.set()
-            await asyncio.to_thread(thread.join)
+            run_sync(db, graph, stop=stop, on_status=set_status, prune=False)
+        except Exception:
+            set_status("error")
+            logging.getLogger("uvicorn.error").exception("Đã dừng đồng bộ hồ sơ.")
+
+    thread = Thread(target=watch, name="mxh-users", daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        await asyncio.to_thread(thread.join)
 
 
 app = FastAPI(title="Nhịp Cầu · Mạng xã hội mini", lifespan=lifespan,
@@ -85,6 +110,15 @@ def homepage():
 @app.get("/sync/status", tags=["Đồng bộ"], summary="Trạng thái đồng bộ hồ sơ trong tiến trình này")
 def sync_status(request: Request):
     return {"status": request.app.state.sync}
+
+
+@app.get("/graph/replicas", tags=["Đồng bộ"], summary="Các bản Neo4j nhân bản: bản nào đang khớp, bản nào đang lỗi")
+def graph_replicas(request: Request):
+    graph = request.app.state.graph
+    if not isinstance(graph, GraphReplicas):
+        return {"mode": "single", "replicas": []}
+    reads = graph.read_order()
+    return {"mode": "replicated", "readFrom": reads[0].name if reads else None, "replicas": graph.status()}
 
 
 def db_from(request: Request):
